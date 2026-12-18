@@ -1,0 +1,587 @@
+"""Google account engine using the official Antigravity ACP runtime."""
+
+import asyncio
+import dataclasses
+import http.client
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+
+from app.services import antigravity_runtime as runtime
+from app.services import local_claude_runner
+from app.services.acp_adapter import AcpAdapter, InvalidConfig, _initialize_params, normalize_effort
+from app.services.engine_registry import check_model_id
+from app.services.provider_adapter import Capabilities, EngineProbe, ModelOption, TurnOutcome
+from app.services.stdio_rpc import StdioRpc
+
+AUTH_PREFIX = "Open the following link to authenticate the ACP server: "
+BROWSER_MARKER = "__SUPARAGENT_GOOGLE_AUTH__"
+AUTH_SECONDS = 300
+STARTUP_SECONDS = 90
+
+
+def profile_dir(config):
+    profile = config.get("profile")
+    if not isinstance(profile, str) or not re.fullmatch(r"[a-f0-9]{32}", profile):
+        raise InvalidConfig("Sign in with Google in Settings → Engines.")
+    return runtime.data_root() / "profiles" / profile
+
+
+def authenticated(config):
+    try:
+        token = profile_dir(config) / "antigravity-acp" / "acp_token.json"
+        if token.is_symlink() or token.stat().st_size > 1024 * 1024:
+            return False
+        data = json.loads(token.read_text())
+        return isinstance(data, dict) and all(isinstance(data.get(k), str) and data[k] for k in ("client_id", "client_secret", "refresh_token"))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def profile_env(directory: Path, binary_dir: Path):
+    acp = directory / "antigravity-acp"
+    acp.mkdir(parents=True, exist_ok=True, mode=0o700)
+    directory.chmod(0o700)
+    acp.chmod(0o700)
+    settings_file = acp / "settings.json"
+    settings_file.write_text(json.dumps({"auth": {"type": "oauth-personal"}}))
+    settings_file.chmod(0o600)
+    env = local_claude_runner.child_env()
+    for name in list(env):
+        upper = name.upper()
+        if upper.startswith(("GOOGLE_", "GEMINI_", "GCLOUD_", "CLOUDSDK_", "AGY_", "ANTIGRAVITY_")) or upper in {"BROWSER", "ELECTRON_RUN_AS_NODE"}:
+            env.pop(name)
+    helper = f"import sys;sys.stderr.write({BROWSER_MARKER!r}+sys.argv[-1]+'\\n')"
+    if any(c in sys.executable for c in ("\n", "\r", "%s", os.pathsep)):
+        raise InvalidConfig("The Python runtime path cannot safely launch Google sign-in.")
+    browser_cmd = subprocess.list2cmdline([sys.executable, "-c", helper, "--", "%s"]) if sys.platform == "win32" else shlex.join([sys.executable, "-c", helper, "--", "%s"])
+    env.update(GEMINI_HOME=str(directory), AGY_ACP_FORCE_FILE_STORAGE="1",
+               ANTIGRAVITY_HARNESS_PATH=str(binary_dir / runtime.harness_binary()),
+               BROWSER=browser_cmd, PYTHONUNBUFFERED="1")
+    return env
+
+
+def authorization(raw):
+    try:
+        url = urlsplit(raw)
+        query = parse_qs(url.query, keep_blank_values=True)
+        state, redirect, response = (query.get(k, []) for k in ("state", "redirect_uri", "response_type"))
+        if len(raw) > 16384 or re.search(r"\s", raw) or url.scheme != "https" or url.netloc != "accounts.google.com" or url.path != "/o/oauth2/v2/auth" or url.fragment:
+            raise ValueError
+        if len(state) != 1 or not state[0] or len(state[0]) > 512 or re.search(r"\s", state[0]) or len(redirect) != 1 or response != ["code"]:
+            raise ValueError
+        target = urlsplit(redirect[0])
+        if not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/", redirect[0]) or not 1024 <= target.port <= 65535:
+            raise ValueError
+        return raw, redirect[0], state[0]
+    except (ValueError, TypeError):
+        raise InvalidConfig("Antigravity returned an invalid Google sign-in URL.") from None
+
+
+def callback_url(raw, redirect, state):
+    try:
+        url, expected = urlsplit(raw), urlsplit(redirect)
+        query = parse_qs(url.query, keep_blank_values=True)
+        codes, errors = query.get("code", []), query.get("error", [])
+        if len(raw) > 16384 or re.search(r"\s", raw) or url.scheme != expected.scheme or url.netloc != expected.netloc or url.path != expected.path or url.fragment:
+            raise ValueError
+        if query.get("state") != [state] or query.get("iss", ["https://accounts.google.com"]) != ["https://accounts.google.com"]:
+            raise ValueError
+        if not ((len(codes) == 1 and codes[0] and not errors) or (len(errors) == 1 and errors[0] and not codes)):
+            raise ValueError
+        return raw
+    except (ValueError, TypeError):
+        raise InvalidConfig("This redirect URL does not belong to the current sign-in.") from None
+
+
+def option(session, name):
+    options = session.get("configOptions")
+    if not isinstance(options, list):
+        return {}
+    return next((o for o in options if isinstance(o, dict) and (o.get("id") == name or o.get("category") == name)), {})
+
+
+def catalog(session):
+    model = option(session, "model")
+    thought = option(session, "thinking_level") or option(session, "thought_level")
+
+    global_efforts = []
+    default_effort = None
+    if thought and thought.get("type") == "select":
+        choices = thought.get("options", [])
+        wire_efforts = [normalize_effort(c.get("value", "")) for c in choices if isinstance(c, dict)]
+        global_efforts = [e for e in ("low", "medium", "high", "xhigh", "max") if e in wire_efforts]
+        curr = normalize_effort(thought.get("currentValue", ""))
+        default_effort = curr if curr in global_efforts else (global_efforts[0] if global_efforts else None)
+
+    models_meta = {}
+    models_block = session.get("models")
+    if isinstance(models_block, dict):
+        avail = models_block.get("availableModels")
+        if isinstance(avail, list):
+            for item in avail:
+                if isinstance(item, dict) and isinstance(item.get("modelId"), str):
+                    mid = item["modelId"].strip()
+                    meta = item.get("_meta") if isinstance(item.get("_meta"), dict) else {}
+                    models_meta[mid] = meta
+
+    values = []
+    def visit(items, depth=0):
+        nonlocal default_effort
+        if not isinstance(items, list) or depth > 8:
+            return
+        for item in items[:600]:
+            if not isinstance(item, dict):
+                continue
+            if "options" in item:
+                visit(item["options"], depth + 1)
+                continue
+            identifier = item.get("value")
+            if not isinstance(identifier, str):
+                continue
+            try:
+                check_model_id(identifier)
+            except ValueError:
+                continue
+            if identifier not in {m.id for m in values} and len(values) < 600:
+                label = item.get("name")
+                meta = models_meta.get(identifier, {})
+                lower_id = identifier.lower()
+                lower_label = (label or "").lower()
+                model_default_candidate = default_effort
+                if meta.get("supportsReasoningEffort") is False:
+                    model_efforts = ()
+                    configurable = False
+                elif isinstance(meta.get("reasoningEfforts"), list):
+                    me_list = [normalize_effort(e.get("value", "")) for e in meta["reasoningEfforts"] if isinstance(e, dict)]
+                    model_efforts = tuple(e for e in ("low", "medium", "high", "xhigh", "max") if e in me_list)
+                    configurable = len(model_efforts) > 1
+                elif "(medium)" in lower_label:
+                    model_efforts = ("medium",)
+                    configurable = False
+                elif "(thinking)" in lower_label:
+                    model_efforts = ("high",)
+                    configurable = False
+                elif global_efforts:
+                    model_efforts = tuple(global_efforts)
+                    configurable = len(model_efforts) > 1
+                elif lower_id == "gemini-4-hydrogen" or "hydrogen" in lower_id:
+                    model_efforts = ("low", "medium", "high", "xhigh")
+                    configurable = True
+                    model_default_candidate = model_default_candidate or "high"
+                elif lower_id.startswith("gemini-") or "gemini" in lower_label:
+                    model_efforts = ("low", "medium", "high")
+                    configurable = True
+                else:
+                    model_efforts = ()
+                    configurable = False
+
+                model_default = (
+                    model_default_candidate
+                    if (model_default_candidate and model_default_candidate in model_efforts)
+                    else (model_efforts[0] if model_efforts else None)
+                )
+
+                values.append(ModelOption(
+                    id=identifier,
+                    label=label[:200] if isinstance(label, str) and label else identifier,
+                    default=(identifier == model.get("currentValue")),
+                    default_reasoning_effort=model_default,
+                    supported_reasoning_efforts=model_efforts,
+                    reasoning_effort_configurable=configurable,
+                ))
+    visit(model.get("options"))
+    return values
+
+
+class AntigravityAdapter(AcpAdapter):
+    key = "antigravity"
+    label = "Google Gemini (Antigravity)"
+    capabilities = Capabilities(
+        tools=True,
+        approvals=True,
+        mcp=True,
+        images=False,
+        resume=True,
+        computers=False,
+        native_desktop=True,
+        memory_tools=True,
+    )
+    preset = True
+    custom_models = False
+    resume_method = "session/resume"
+    auto_recover_session = True
+    redact_diagnostics = True
+    exit_grace_seconds = 5
+    config_fields = [{"name": "model", "label": "Default model", "advanced": True}]
+    setup = {"credential": "google", "managed_install": True, "docs_url": "https://www.antigravity.google/docs/install?tab=cli",
+             "notes": ["Sign in with an eligible personal Google account. Models depend on your plan.", "One connected account at a time. Removing it deletes this app's isolated credentials.", "Enterprise authentication is not supported by this integration."]}
+
+    def __init__(self):
+        super().__init__()
+        self.lock = asyncio.Lock()
+        self.operation = None
+        self.task = None
+        self.auth_request = None
+        self.active_turns = 0
+
+    @property
+    def models(self):
+        try:
+            data = json.loads((profile_dir(self.config or {}) / "models.json").read_text())
+            result = []
+            for m in data:
+                efforts = m.get("supported_reasoning_efforts")
+                configurable = m.get("reasoning_effort_configurable")
+                default_effort = m.get("default_reasoning_effort")
+                if efforts is None:
+                    lower_id = m.get("id", "").lower()
+                    lower_label = m.get("label", "").lower()
+                    if "(medium)" in lower_label:
+                        efforts = ("medium",)
+                        configurable = False
+                        default_effort = default_effort or "medium"
+                    elif "(thinking)" in lower_label:
+                        efforts = ("high",)
+                        configurable = False
+                        default_effort = default_effort or "high"
+                    elif lower_id.startswith("gemini-") or "gemini" in lower_label:
+                        efforts = ("low", "medium", "high")
+                        configurable = True
+                        default_effort = default_effort or "high"
+                    else:
+                        efforts = ()
+                        configurable = False
+                result.append(ModelOption(
+                    id=m["id"],
+                    label=m["label"],
+                    default=bool(m.get("default")),
+                    default_reasoning_effort=default_effort,
+                    supported_reasoning_efforts=tuple(efforts),
+                    reasoning_effort_configurable=bool(configurable),
+                ))
+            return result
+        except (OSError, ValueError, TypeError, KeyError):
+            return []
+
+    def validate_config(self, payload, current):
+        model = payload.get("model") or None
+        if model:
+            check_model_id(model)
+            self.config = current
+            if model not in {m.id for m in self.models}:
+                raise InvalidConfig("Choose a model offered to your Google account.")
+        return {**(current or {}), "model": model}
+
+    def public_config(self, config):
+        return {"model": (config or {}).get("model"), "connected": authenticated(config or {})}
+
+    def program(self, config):
+        return [str(runtime.runtime_dir() / runtime.server_binary())] if runtime.installed() else None
+
+    def mode_args(self, ctx, config):
+        return ["--uid="] if sys.platform == "linux" else []
+
+    def child_env(self, config, ctx=None):
+        env = profile_env(profile_dir(config), runtime.runtime_dir())
+        model = (ctx.model if ctx else None) or config.get("model")
+        if model:
+            env["AGY_ACP_DEFAULT_MODEL"] = model
+        return env
+
+    def validate_initialize(self, initialized):
+        info = initialized.get("agentInfo", {})
+        caps = initialized.get("agentCapabilities", {})
+        methods = initialized.get("authMethods", [])
+        if initialized.get("protocolVersion") != 1 or info.get("name") not in ("antigravity-acp", "Google Antigravity") or info.get("version") != runtime.VERSION or caps.get("loadSession") is not True or not any(isinstance(m, dict) and m.get("id") == "oauth-personal" for m in methods):
+            raise InvalidConfig("The runtime is not the pinned Google Antigravity ACP release.")
+
+    def authenticate(self, methods, env):
+        if not any(isinstance(m, dict) and m.get("id") == "oauth-personal" for m in methods):
+            raise InvalidConfig("The runtime does not support personal Google sign-in.")
+        return "oauth-personal"
+
+    async def configure_session(self, call, session_id, session, ctx):
+        wanted = "default"
+        if (
+            getattr(ctx, "approval_mode", None) == "full_access"
+            and getattr(ctx, "computer", None) is None
+            and getattr(ctx, "team_launch", None) is None
+        ):
+            mode_opt = option(session or {}, "mode")
+            choices = {
+                o.get("value")
+                for o in (mode_opt.get("options") or [])
+                if isinstance(o, dict) and isinstance(o.get("value"), str)
+            }
+            if "yolo" in choices:
+                wanted = "yolo"
+        result = await call("session/set_config_option", {"sessionId": session_id, "configId": "mode", "value": wanted}, handle_incoming=True)
+        if option(result or {}, "mode").get("currentValue") != wanted:
+            raise InvalidConfig("Antigravity did not confirm tool approval mode.")
+
+    async def select_model(self, call, session_id, session, model, effort=None):
+        offered = catalog(session)
+        current = option(session, "model").get("currentValue")
+        if not model:
+            if current not in {m.id for m in offered}:
+                raise InvalidConfig("Antigravity did not return its current model.")
+            selected_model = current
+        else:
+            if model not in {m.id for m in offered}:
+                raise InvalidConfig("The account did not offer this model.")
+            selected_model = model
+        if selected_model != current:
+            result = await call("session/set_config_option", {"sessionId": session_id, "configId": "model", "value": selected_model}, handle_incoming=True)
+            if option(result or {}, "model").get("currentValue") != selected_model:
+                raise InvalidConfig("The engine did not confirm this model.")
+            session = result or session
+
+        if effort:
+            thought_opt = option(session, "thinking_level") or option(session, "thought_level") or option(session, "effort")
+            if thought_opt and thought_opt.get("type") == "select":
+                current_effort = thought_opt.get("currentValue")
+                options = thought_opt.get("options", [])
+                wire_map = {normalize_effort(o.get("value", "")): o.get("value") for o in options if isinstance(o, dict)}
+                for o in options:
+                    if isinstance(o, dict) and o.get("value"):
+                        val = str(o["value"]).lower()
+                        wire_map[val] = o["value"]
+                        if o.get("name"):
+                            wire_map[str(o["name"]).lower()] = o["value"]
+                target_wire = wire_map.get(effort.lower())
+                if target_wire and target_wire != current_effort:
+                    cfg_id = thought_opt.get("id") or "thinking_level"
+                    try:
+                        await call("session/set_config_option", {"sessionId": session_id, "configId": cfg_id, "value": target_wire}, handle_incoming=True)
+                    except Exception:
+                        pass
+
+        return selected_model
+
+    async def probe(self, *, handshake=True):
+        try:
+            runtime.asset()
+        except ValueError as exc:
+            return EngineProbe(installed=False, ready=False, reason=str(exc))
+        installed = runtime.installed()
+        signed = authenticated(self.config or {})
+        models = self.models if signed else []
+        return EngineProbe(installed=installed, ready=installed and signed and bool(models), signed_in=signed,
+                           version=runtime.VERSION if installed else None, models=models,
+                           reason="Install Antigravity in Settings → Engines." if not installed else (self.signed_out_message() if not signed else "Refresh the account's models in Settings → Engines."))
+
+    async def run_turn(self, ctx, sink, gate):
+        if self.task and not self.task.done():
+            return TurnOutcome("failed", error="Wait for Antigravity setup to finish.", error_code="engine_busy")
+        config = ctx.engine_config or self.config or {}
+        if not authenticated(config):
+            return TurnOutcome("failed", error=self.signed_out_message(), error_code="engine_signed_out")
+        state = ctx.provider_state or {}
+        if ctx.resume and state.get("antigravity_profile") != config.get("profile"):
+            # The connected Google account changed. Reset stale provider session and start
+            # a fresh session under the active account with replayed conversation history.
+            ctx = dataclasses.replace(ctx, provider_state={"antigravity_profile": config.get("profile")})
+        async with self.lock:
+            if not authenticated(config):
+                return TurnOutcome("failed", error=self.signed_out_message(), error_code="engine_signed_out")
+            self.active_turns += 1
+            try:
+                result = await super().run_turn(ctx, sink, gate)
+                if result.provider_state:
+                    result.provider_state["antigravity_profile"] = config["profile"]
+                return result
+            finally:
+                self.active_turns -= 1
+
+    async def client(self, config, binary_dir=None):
+        directory = profile_dir(config)
+        binary = binary_dir or runtime.runtime_dir()
+        env = profile_env(directory, binary)
+        rpc = await StdioRpc.spawn([str(binary / runtime.server_binary()), *self.mode_args(None, {})],
+                                   cwd=str(directory), env=env, max_bytes=2_000_000, diagnostic=self._diagnostic)
+        try:
+            initialized = await rpc.request("initialize", _initialize_params(), timeout=STARTUP_SECONDS)
+            self.validate_initialize(initialized)
+            return rpc
+        except BaseException:
+            await rpc.close(grace_seconds=self.exit_grace_seconds)
+            raise
+
+    def _diagnostic(self, line):
+        if self.operation is None or self.operation["kind"] != "sign_in":
+            return
+        raw = line[len(AUTH_PREFIX):].strip() if line.startswith(AUTH_PREFIX) else (line[len(BROWSER_MARKER):] if line.startswith(BROWSER_MARKER) else None)
+        if raw is not None:
+            try:
+                self.auth_request = authorization(raw)
+                self.operation["authorization_url"] = self.auth_request[0]
+            except InvalidConfig:
+                pass
+
+    async def discover(self, config):
+        rpc = await self.client(config)
+        try:
+            await rpc.request("authenticate", {"methodId": "oauth-personal"}, timeout=30)
+            session = await rpc.request("session/new", {"cwd": str(profile_dir(config)), "mcpServers": []}, timeout=STARTUP_SECONDS)
+            models = catalog(session)
+            if not models:
+                raise InvalidConfig("Antigravity did not offer any models to this account.")
+
+            # Dynamically survey real thinking level options from ACP session for each model
+            sid = session.get("sessionId")
+            if sid:
+                surveyed = []
+                for m in models:
+                    efforts = list(m.supported_reasoning_efforts)
+                    def_effort = m.default_reasoning_effort
+                    try:
+                        res = await asyncio.wait_for(
+                            rpc.request("session/set_config_option", {"sessionId": sid, "configId": "model", "value": m.id}),
+                            timeout=6.0,
+                        )
+                        for opt in (res or {}).get("configOptions", []):
+                            if opt.get("id") in ("thinking_level", "thought_level", "effort") or opt.get("category") == "thought_level":
+                                vals = [o.get("value") for o in opt.get("options", []) if isinstance(o, dict) and o.get("value")]
+                                if vals:
+                                    efforts = vals
+                                    cur = opt.get("currentValue")
+                                    if cur in vals:
+                                        def_effort = cur
+                    except Exception:
+                        pass
+                    surveyed.append(dataclasses.replace(
+                        m,
+                        supported_reasoning_efforts=tuple(efforts),
+                        default_reasoning_effort=def_effort,
+                        reasoning_effort_configurable=len(efforts) > 1,
+                    ))
+                models = surveyed
+
+            path = profile_dir(config) / "models.json"
+            payload = [
+                {
+                    "id": m.id,
+                    "label": m.label,
+                    "default": m.default,
+                    "default_reasoning_effort": m.default_reasoning_effort,
+                    "supported_reasoning_efforts": list(m.supported_reasoning_efforts),
+                    "reasoning_effort_configurable": m.reasoning_effort_configurable,
+                }
+                for m in models
+            ]
+            path.write_text(json.dumps(payload))
+            path.chmod(0o600)
+        finally:
+            await rpc.close(grace_seconds=self.exit_grace_seconds)
+
+    async def refresh_models(self):
+        config = self.config or {}
+        if not runtime.installed() or not authenticated(config):
+            return
+        if self.task and not self.task.done():
+            raise InvalidConfig("Wait for Antigravity setup to finish.")
+        async with self.lock:
+            if not authenticated(config):
+                return
+            try:
+                await self.discover(config)
+            except InvalidConfig:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                raise InvalidConfig("Could not refresh Antigravity models right now.") from exc
+
+    async def validate_runtime(self, binary):
+        with tempfile.TemporaryDirectory(prefix=".verify-", dir=runtime.data_root(), ignore_cleanup_errors=True) as temporary:
+            # The validator must never authenticate or touch a connected profile.
+            rpc = await StdioRpc.spawn([str(binary / runtime.server_binary()), *self.mode_args(None, {})],
+                cwd=temporary, env=profile_env(Path(temporary), binary), max_bytes=2_000_000, diagnostic=lambda line: None)
+            try:
+                initialized = await rpc.request("initialize", _initialize_params(), timeout=STARTUP_SECONDS)
+                self.validate_initialize(initialized)
+            finally:
+                await rpc.close(grace_seconds=self.exit_grace_seconds)
+                if sys.platform == "win32":
+                    await asyncio.sleep(0.5)
+
+    def start_operation(self, kind, work):
+        if self.lock.locked() or (self.task and not self.task.done()):
+            raise InvalidConfig("Antigravity is busy. Stop the conversation or wait for setup to finish.")
+        self.operation = {"id": uuid4().hex, "kind": kind, "phase": "running", "authorization_url": None, "error": None, "progress": None, "detail": None}
+        self.auth_request = None
+        async def run():
+            async with self.lock:
+                try:
+                    await work()
+                    self.operation["phase"] = "succeeded"
+                except asyncio.CancelledError:
+                    self.operation["phase"] = "cancelled"
+                    raise
+                except (InvalidConfig, runtime.InstallError) as exc:
+                    self.operation.update(phase="failed", error=str(exc))
+                except Exception:
+                    # Native diagnostics and RPC errors can contain OAuth codes.
+                    self.operation.update(phase="failed", error="Antigravity setup failed. Retry setup and check your account eligibility and network connection.")
+                finally:
+                    self.operation["authorization_url"] = None
+                    self.auth_request = None
+        self.task = asyncio.create_task(run())
+        return dict(self.operation)
+
+    async def sign_in(self, save):
+        previous = self.config or {}
+        config = {"profile": uuid4().hex}
+        succeeded = False
+        rpc = None
+        try:
+            rpc = await self.client(config)
+            await rpc.request("authenticate", {"methodId": "oauth-personal"}, timeout=AUTH_SECONDS)
+            if not authenticated(config):
+                raise InvalidConfig("Google did not save credentials for this profile.")
+            (profile_dir(config) / "antigravity-acp/acp_token.json").chmod(0o600)
+            await rpc.close(grace_seconds=self.exit_grace_seconds)
+            rpc = None
+            await self.discover(config)
+            await save(config)
+            self.config = config
+            succeeded = True
+            if previous.get("profile") and profile_dir(previous).exists():
+                shutil.rmtree(profile_dir(previous))
+        finally:
+            if rpc:
+                await rpc.close(grace_seconds=self.exit_grace_seconds)
+            if not succeeded and profile_dir(config).exists():
+                shutil.rmtree(profile_dir(config))
+
+    async def complete_callback(self, operation_id, raw):
+        if not self.operation or self.operation["id"] != operation_id or self.operation["phase"] != "running" or not self.auth_request:
+            raise InvalidConfig("This Google sign-in is no longer active. Start again.")
+        _, redirect, state = self.auth_request
+        url = callback_url(raw, redirect, state)
+        # OAuth codes must not enter HTTP client request logs or proxy settings.
+        def forward():
+            parsed = urlsplit(url)
+            connection = http.client.HTTPConnection("127.0.0.1", parsed.port, timeout=10)
+            try:
+                connection.request("GET", parsed.path + "?" + parsed.query)
+                response = connection.getresponse()
+                if not 200 <= response.status < 300:
+                    raise InvalidConfig("Could not deliver the Google sign-in response.")
+            finally:
+                connection.close()
+        await asyncio.to_thread(forward)
+
+    async def close(self):
+        if self.task and not self.task.done():
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+            self.operation.update(phase="cancelled", authorization_url=None)
+            self.auth_request = None

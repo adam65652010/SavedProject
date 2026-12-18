@@ -1,0 +1,541 @@
+"""Isolated ACP fixtures; real Google account compatibility is a manual check."""
+import asyncio
+import hashlib
+import json
+import sys
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlencode
+from uuid import uuid4
+
+import pytest
+
+from app.services import antigravity_runtime as runtime
+from app.services.antigravity_adapter import AntigravityAdapter, authenticated, authorization, callback_url, catalog, profile_dir
+from app.services.acp_adapter import InvalidConfig
+from app.services.provider_adapter import TurnContext
+from app.services.stdio_rpc import StdioRpc
+from tests.services.test_acp_adapter import FakeAcp
+
+FAKE = Path(__file__).with_name("fake_acp_agent.py")
+SESSION = {"configOptions": [{"id": "model", "type": "select", "currentValue": "gemini-account", "options": [
+    {"group": "Google", "options": [{"value": "gemini-account", "name": "Account Gemini"}, {"value": "gemini-other", "name": "Other Gemini"}]},
+]}]}
+
+@pytest.fixture
+def fixture(monkeypatch, tmp_path):
+    monkeypatch.setattr(runtime, "data_root", lambda: tmp_path / "data")
+    monkeypatch.setattr(runtime, "installed", lambda: True)
+    monkeypatch.setenv("FAKE_ACP_DIR", str(tmp_path))
+    monkeypatch.setenv("SUPARAGENT_ENGINE_ENV", "FAKE_*,GOOGLE_*,AGY_*,ANTIGRAVITY_*,GEMINI_*")
+    fake = FakeAcp(tmp_path)
+    fake.plan(load=True, agent_info={"name": "antigravity-acp", "version": runtime.VERSION}, auth_methods=[{"id": "oauth-personal"}], session=SESSION)
+    adapter = AntigravityAdapter()
+    adapter.config = {"profile": uuid4().hex}
+    adapter.child_env(adapter.config)
+    (profile_dir(adapter.config) / "antigravity-acp/acp_token.json").write_text(json.dumps({"client_id": "fixture", "client_secret": "SECRET_CANARY", "refresh_token": "TOKEN_CANARY"}))
+    monkeypatch.setattr(adapter, "program", lambda config: [sys.executable, str(FAKE)])
+    monkeypatch.setattr(adapter, "mode_args", lambda ctx, config: [])
+    return adapter, fake
+
+async def turn(adapter, fake, **kwargs):
+    async def history(): return []
+    async def emit(*args): pass
+    ctx = TurnContext(1, 1, "hello", fake.folder, kwargs.pop("model", None), None, kwargs.pop("provider_state", None), kwargs.pop("resume", False), history,
+                      engine_config=adapter.config, **kwargs)
+    return await adapter.run_turn(ctx, SimpleNamespace(lost=False, emit=emit, delta=lambda *args: None), None)
+
+async def test_model_permission_mode_and_resume(fixture):
+    adapter, fake = fixture
+    first = await turn(adapter, fake, model="gemini-other")
+    assert first.status == "succeeded" and first.model == "gemini-other"
+    assert [(m["params"]["configId"], m["params"]["value"]) for m in fake.received("session/set_config_option")] == [("mode", "default"), ("model", "gemini-other")]
+    assert first.provider_state["antigravity_profile"] == adapter.config["profile"]
+    second = await turn(adapter, fake, resume=True, provider_state=first.provider_state)
+    assert second.status == "succeeded"
+    assert fake.received("session/resume") and not fake.received("session/load")
+
+@pytest.mark.parametrize("mode", ["ask", "accept_edits", "plan"])
+async def test_never_enables_native_auto_approval(fixture, mode):
+    adapter, fake = fixture
+    assert (await turn(adapter, fake, approval_mode=mode)).status == "succeeded"
+    assert fake.received("session/set_config_option")[0]["params"]["value"] == "default"
+
+async def test_mode_refusal_blocks_prompt(fixture):
+    adapter, fake = fixture
+    plan = json.loads((fake.folder / "plan.json").read_text())
+    fake.plan(**{**plan, "mode_result": "yolo"})
+    assert (await turn(adapter, fake)).error_code == "engine_permission_mode_unavailable"
+    assert not fake.received("session/prompt")
+
+async def test_unknown_model_blocks_prompt(fixture):
+    adapter, fake = fixture
+    assert (await turn(adapter, fake, model="not-on-this-plan")).error_code == "engine_model_unavailable"
+    assert not fake.received("session/prompt")
+
+async def test_account_change_recovers_session(fixture):
+    adapter, fake = fixture
+    async def sample_history():
+        return [
+            {"turn_id": 1, "role": "user", "text": "prior question"},
+            {"turn_id": 2, "role": "assistant", "text": "prior answer"},
+        ]
+    ctx = TurnContext(
+        1, 3, "hello new account", fake.folder, None, None,
+        {"acp_session_id": "old_session", "antigravity_profile": uuid4().hex},
+        True, sample_history, engine_config=adapter.config,
+    )
+    result = await adapter.run_turn(ctx, SimpleNamespace(lost=False, emit=lambda *a: None, delta=lambda *a: None), None)
+    assert result.status == "succeeded"
+    assert result.session_state == "active"
+    assert result.provider_state["antigravity_profile"] == adapter.config["profile"]
+    assert result.provider_state["acp_session_id"].startswith("sess_")
+    assert fake.received("initialize") and fake.received("session/new")
+    assert not fake.received("session/resume")
+    prompts = [e["text"] for e in fake.log() if e.get("event") == "prompt_text"]
+    assert any("prior question" in p and "prior answer" in p and "hello new account" in p for p in prompts)
+
+
+async def test_lost_session_auto_recovers(fixture):
+    adapter, fake = fixture
+    async def sample_history():
+        return [{"turn_id": 1, "role": "user", "text": "remember me"}]
+    ctx = TurnContext(
+        1, 2, "continue please", fake.folder, None, None,
+        {"acp_session_id": "nonexistent_session", "antigravity_profile": adapter.config["profile"]},
+        True, sample_history, engine_config=adapter.config,
+    )
+    result = await adapter.run_turn(ctx, SimpleNamespace(lost=False, emit=lambda *a: None, delta=lambda *a: None), None)
+    assert result.status == "succeeded"
+    assert result.session_state == "active"
+    assert result.provider_state["acp_session_id"].startswith("sess_")
+    assert fake.received("session/resume") and fake.received("session/new")
+    prompts = [e["text"] for e in fake.log() if e.get("event") == "prompt_text"]
+    assert any("remember me" in p and "continue please" in p for p in prompts)
+
+async def test_signed_out_never_spawns(fixture):
+    adapter, fake = fixture
+    (profile_dir(adapter.config) / "antigravity-acp/acp_token.json").unlink()
+    assert (await turn(adapter, fake)).error_code == "engine_signed_out"
+    assert not fake.received("initialize")
+
+def test_foreign_credentials_removed(fixture, monkeypatch):
+    adapter, _ = fixture
+    for name in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "AGY_ADC_AUTH", "AGY_ACP_DEFAULT_MODEL", "GOOGLE_GEMINI_BASE_URL", "ANTIGRAVITY_HARNESS_PATH"):
+        monkeypatch.setenv(name, "FOREIGN_CANARY")
+    env = adapter.child_env(adapter.config)
+    assert "FOREIGN_CANARY" not in str(env)
+    assert env["AGY_ACP_FORCE_FILE_STORAGE"] == "1"
+    assert env["GEMINI_HOME"] == str(profile_dir(adapter.config))
+    if sys.platform != "win32":
+        assert profile_dir(adapter.config).stat().st_mode & 0o777 == 0o700
+    assert "TOKEN_CANARY" not in str(adapter.public_config(adapter.config))
+    assert not authenticated({"profile": "../../outside"})
+
+def test_catalog_groups_and_malformed_ids():
+    assert [m.id for m in catalog(SESSION)] == ["gemini-account", "gemini-other"]
+    assert catalog({"configOptions": [{"id": "model", "options": [{"value": "--bad"}, None, {"value": "has spaces"}]}]}) == []
+
+
+def test_catalog_reasoning_effort_discovery():
+    session = {
+        "configOptions": [
+            {
+                "id": "model",
+                "type": "select",
+                "currentValue": "gemini-3.8-flash",
+                "options": [
+                    {"value": "gemini-3.8-flash", "name": "Gemini 3.8 Flash"},
+                    {"value": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6 (Thinking)"},
+                    {"value": "gpt-oss-120b-medium", "name": "GPT-OSS 120B (Medium)"},
+                ],
+            },
+            {
+                "id": "thinking_level",
+                "category": "thought_level",
+                "type": "select",
+                "currentValue": "high",
+                "options": [
+                    {"value": "low", "name": "Low"},
+                    {"value": "medium", "name": "Medium"},
+                    {"value": "high", "name": "High"},
+                ],
+            },
+        ]
+    }
+    models = catalog(session)
+    assert len(models) == 3
+    flash = next(m for m in models if m.id == "gemini-3.8-flash")
+    assert flash.supported_reasoning_efforts == ("low", "medium", "high")
+    assert flash.default_reasoning_effort == "high"
+    assert flash.reasoning_effort_configurable is True
+
+    claude = next(m for m in models if m.id == "claude-sonnet-4-6")
+    assert claude.supported_reasoning_efforts == ("high",)
+    assert claude.reasoning_effort_configurable is False
+
+    gpt = next(m for m in models if m.id == "gpt-oss-120b-medium")
+    assert gpt.supported_reasoning_efforts == ("medium",)
+    assert gpt.reasoning_effort_configurable is False
+
+
+async def test_select_model_sets_thinking_level(fixture):
+    adapter, fake = fixture
+    calls = []
+    async def mock_call(method, params, handle_incoming=True):
+        calls.append((method, params))
+        if method == "session/set_config_option":
+            return {
+                "configOptions": [
+                    {"id": "model", "currentValue": params.get("value") if params.get("configId") == "model" else "gemini-other"},
+                    {"id": "thinking_level", "category": "thought_level", "type": "select", "currentValue": params.get("value") if params.get("configId") == "thinking_level" else "high", "options": [{"value": "low"}, {"value": "medium"}, {"value": "high"}]},
+                ]
+            }
+        return {}
+
+    session = {
+        "configOptions": [
+            {"id": "model", "type": "select", "currentValue": "gemini-account", "options": [{"value": "gemini-account"}, {"value": "gemini-other"}]},
+            {"id": "thinking_level", "category": "thought_level", "type": "select", "currentValue": "high", "options": [{"value": "low"}, {"value": "medium"}, {"value": "high"}]},
+        ]
+    }
+    selected = await adapter.select_model(mock_call, "test-sess", session, model="gemini-other", effort="low")
+    assert selected == "gemini-other"
+    assert ("session/set_config_option", {"sessionId": "test-sess", "configId": "model", "value": "gemini-other"}) in calls
+    assert ("session/set_config_option", {"sessionId": "test-sess", "configId": "thinking_level", "value": "low"}) in calls
+
+def auth_url(**extra):
+    return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({"state": "fixture-state", "redirect_uri": "http://127.0.0.1:45678/", "response_type": "code", **extra})
+
+@pytest.mark.parametrize("raw", [auth_url().replace("accounts.google.com", "evil.test"), auth_url(redirect_uri="http://127.0.0.1:80/"), auth_url() + "&state=second", auth_url(response_type="token"), auth_url(redirect_uri="http://localhost:45678/")])
+def test_invalid_auth_urls(raw):
+    with pytest.raises(InvalidConfig): authorization(raw)
+
+@pytest.mark.parametrize("raw", ["http://127.0.0.1:45679/?state=fixture-state&code=CANARY", "http://evil.test:45678/?state=fixture-state&code=CANARY", "http://127.0.0.1:45678/?state=wrong&code=CANARY", "http://127.0.0.1:45678/?state=fixture-state&code=a&code=b", "http://127.0.0.1:45678/?state=fixture-state&code=a&error=b", "http://127.0.0.1:45678/?state=fixture-state&code=a&iss=https://evil.test"])
+def test_callback_port_and_state_bound(raw):
+    _, redirect, state = authorization(auth_url())
+    with pytest.raises(InvalidConfig) as exc: callback_url(raw, redirect, state)
+    assert "CANARY" not in str(exc.value)
+
+def test_valid_callback():
+    _, redirect, state = authorization(auth_url())
+    raw = redirect + "?state=fixture-state&code=CANARY"
+    assert callback_url(raw, redirect, state) == raw
+
+def archive(tmp_path, entries):
+    path = tmp_path / "archive.zip"
+    with zipfile.ZipFile(path, "w") as package:
+        for name, data in entries: package.writestr(name, data)
+    output = tmp_path / "out"
+    output.mkdir()
+    return path, output, hashlib.sha256(path.read_bytes()).hexdigest()
+
+def test_verified_extraction(tmp_path):
+    path, output, digest = archive(tmp_path, [(name, b"fixture") for name in runtime.MEMBERS])
+    assert runtime.extract_archive(path, output, digest) == {name: 7 for name in runtime.MEMBERS}
+    if sys.platform != "win32":
+        assert (output / runtime.MEMBERS[0]).stat().st_mode & 0o777 == 0o700
+
+@pytest.mark.parametrize("entries", [[("../outside", b"bad")], [("agy_acp_server.par", b"a"), ("agy_acp_server.par", b"b")], [("agy_acp_server.par", b"a"), ("localharness_external", b"b"), ("extra", b"c")]])
+def test_unexpected_archive_members(tmp_path, entries):
+    path, output, digest = archive(tmp_path, entries)
+    with pytest.raises(ValueError): runtime.extract_archive(path, output, digest)
+    assert not list(output.iterdir())
+
+def test_hash_failure(tmp_path):
+    path, output, _ = archive(tmp_path, [(name, b"fixture") for name in runtime.MEMBERS])
+    with pytest.raises(ValueError): runtime.extract_archive(path, output, "0" * 64)
+    assert not list(output.iterdir())
+
+async def test_cancel_closes_worker_and_hides_link(fixture):
+    adapter, _ = fixture
+    started, stopped = asyncio.Event(), asyncio.Event()
+    async def work():
+        started.set()
+        try: await asyncio.Event().wait()
+        finally: stopped.set()
+    adapter.start_operation("sign_in", work)
+    await started.wait()
+    adapter._diagnostic("Open the following link to authenticate the ACP server: " + auth_url())
+    assert adapter.operation["authorization_url"] == auth_url()
+    with pytest.raises(InvalidConfig): adapter.start_operation("install", work)
+    await adapter.close()
+    assert stopped.is_set() and adapter.operation["phase"] == "cancelled"
+    assert adapter.operation["authorization_url"] is None and adapter.auth_request is None
+
+async def test_stderr_not_retained(tmp_path):
+    rpc = await StdioRpc.spawn([sys.executable, "-c", "import sys;sys.stderr.write('OAUTH_CODE_CANARY\\n')"], cwd=str(tmp_path), max_bytes=1000, diagnostic=lambda line: None)
+    await rpc.proc.wait()
+    await rpc.close()
+    assert rpc.stderr_tail == ""
+
+@pytest.mark.parametrize("approval_mode,expected", [("ask", "once"), ("plan", "no")])
+async def test_permission_gate_round_trip(fixture, monkeypatch, approval_mode, expected):
+    from app.core.config import settings
+    from app.services.provider_adapter import ALLOW
+    adapter, fake = fixture
+    monkeypatch.setattr(settings, "LOCAL_TOOLS_ENABLED", True)
+    plan = json.loads((fake.folder / "plan.json").read_text())
+    plan["steps"] = [{"type": "permission", "kind": "execute", "command": "ls"}]
+    fake.plan(**plan)
+    seen = []
+    async def open_gate(**kwargs):
+        seen.append(kwargs)
+        return SimpleNamespace(tool=None)
+    async def decide(handle): return SimpleNamespace(kind=ALLOW)
+    async def emit(*args): pass
+    async def history(): return []
+    ctx = TurnContext(1, 1, "hello", fake.folder, None, None, None, False, history, approval_mode=approval_mode, engine_config=adapter.config)
+    result = await adapter.run_turn(ctx, SimpleNamespace(lost=False, emit=emit, delta=lambda *args: None), SimpleNamespace(open=open_gate, decide=decide))
+    assert result.status == "succeeded"
+    assert fake.answers()[0]["result"]["outcome"]["optionId"] == expected
+    assert bool(seen) == (approval_mode == "ask")
+
+async def test_stop_cancels_native_session(fixture):
+    adapter, fake = fixture
+    plan = json.loads((fake.folder / "plan.json").read_text())
+    fake.plan(**{**plan, "steps": [{"type": "slow"}]})
+    async def emit(*args): pass
+    async def history(): return []
+    ctx = TurnContext(1, 1, "hello", fake.folder, None, None, None, False, history, engine_config=adapter.config)
+    task = asyncio.create_task(adapter.run_turn(ctx, SimpleNamespace(lost=False, emit=emit, delta=lambda *args: None), None))
+    for _ in range(100):
+        if fake.received("session/prompt"): break
+        await asyncio.sleep(.01)
+    assert fake.received("session/prompt")
+    ctx.abort()
+    result = await asyncio.wait_for(task, 7)
+    assert result.status != "succeeded" and fake.received("session/cancel")
+
+async def test_cancel_before_worker_starts(fixture):
+    adapter, _ = fixture
+    async def work(): await asyncio.Event().wait()
+    adapter.start_operation("sign_in", work)
+    await adapter.close()
+    assert adapter.operation["phase"] == "cancelled"
+
+
+def test_runtime_identity_must_match_pin(fixture):
+    adapter, _ = fixture
+    for info in ({"name": "other", "version": runtime.VERSION}, {"name": "antigravity-acp", "version": "0.0.0"}):
+        with pytest.raises(InvalidConfig):
+            adapter.validate_initialize({"protocolVersion": 1, "agentInfo": info, "agentCapabilities": {"loadSession": True}, "authMethods": [{"id": "oauth-personal"}]})
+
+@pytest.mark.parametrize("reject_validation", [False, True])
+async def test_install_publishes_only_after_validation(tmp_path, monkeypatch, reject_validation):
+    import httpx
+    path, _, digest = archive(tmp_path, [(name, b"fixture") for name in runtime.MEMBERS])
+    monkeypatch.setattr(runtime, "data_root", lambda: tmp_path / "data")
+    monkeypatch.setattr(runtime, "asset", lambda: ("https://dl.google.com/fixture.zip", digest))
+    monkeypatch.setattr(runtime.shutil, "disk_usage", lambda path: SimpleNamespace(free=10 * 1024**3))
+    client_class = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=path.read_bytes()))
+    monkeypatch.setattr(runtime.httpx, "AsyncClient", lambda **kwargs: client_class(transport=transport, **kwargs))
+    validated = []
+    async def validate(candidate):
+        assert not runtime.runtime_dir().exists()
+        assert (candidate / runtime.server_binary()).read_bytes() == b"fixture"
+        validated.append(candidate)
+        if reject_validation: raise InvalidConfig("Wrong ACP identity")
+    if reject_validation:
+        with pytest.raises(InvalidConfig): await runtime.install(validate)
+        assert not runtime.installed()
+    else:
+        await runtime.install(validate)
+        assert runtime.installed()
+        await runtime.install(validate)
+    assert len(validated) == 1
+    assert not list(runtime.runtime_dir().parent.glob(".install-*"))
+
+
+def test_catalog_no_unbound_local_for_hydrogen_or_flash():
+    from app.services.antigravity_adapter import catalog
+
+    session = {
+        "configOptions": [
+            {
+                "id": "model",
+                "currentValue": "gemini-4-hydrogen",
+                "options": [
+                    {"value": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen"},
+                    {"value": "gemini-3.8-flash", "name": "Gemini 3.8 Flash"},
+                    {"value": "claude-opus-4-6-thinking", "name": "Claude Opus 4.6 (Thinking)"},
+                ],
+            },
+        ]
+    }
+    models = catalog(session)
+    by_id = {m.id: m for m in models}
+    assert by_id["gemini-4-hydrogen"].default_reasoning_effort == "high"
+    assert by_id["gemini-4-hydrogen"].supported_reasoning_efforts == ("low", "medium", "high", "xhigh")
+    assert by_id["gemini-3.8-flash"].supported_reasoning_efforts == ("low", "medium", "high")
+    assert by_id["claude-opus-4-6-thinking"].supported_reasoning_efforts == ("high",)
+    assert by_id["claude-opus-4-6-thinking"].reasoning_effort_configurable is False
+
+
+async def test_full_access_maps_to_yolo_only_when_offered():
+    adapter = AntigravityAdapter()
+    calls = []
+
+    async def call(method, params, handle_incoming=False):
+        calls.append(params["value"])
+        return {"configOptions": [{"id": "mode", "currentValue": params["value"]}]}
+
+    session_with_yolo = {
+        "configOptions": [{"id": "mode", "options": [{"value": "default"}, {"value": "yolo"}]}]
+    }
+    await adapter.configure_session(call, "sess-1", session_with_yolo, SimpleNamespace(approval_mode="full_access"))
+    await adapter.configure_session(call, "sess-1", session_with_yolo, SimpleNamespace(approval_mode="ask"))
+    await adapter.configure_session(
+        call,
+        "sess-1",
+        session_with_yolo,
+        SimpleNamespace(approval_mode="full_access", computer=SimpleNamespace(provider="native")),
+    )
+    session_without_yolo = {"configOptions": [{"id": "mode", "options": [{"value": "default"}]}]}
+    await adapter.configure_session(call, "sess-1", session_without_yolo, SimpleNamespace(approval_mode="full_access"))
+    assert calls == ["yolo", "default", "default", "default"]
+
+
+async def test_acp_server_request_recognizes_command_line(monkeypatch, tmp_path):
+    from app.services.acp_adapter import _AcpTurn
+    from app.services.provider_adapter import Decision
+
+    opened = []
+
+    class FakeGate:
+        async def open(self, *, request_id, tool, input, summary, kind):
+            opened.append((tool, input, kind))
+            return SimpleNamespace(tool=tool)
+
+        async def decide(self, handle):
+            return Decision("allow", "user")
+
+    class FakeRpc:
+        def __init__(self):
+            self.responses = []
+
+        def respond(self, rid, result=None, error=None):
+            self.responses.append((rid, result, error))
+
+    async def _history():
+        return []
+
+    ctx = TurnContext(1, 1, "hi", tmp_path, None, None, None, False, _history, approval_mode="ask")
+    turn_obj = _AcpTurn(ctx, SimpleNamespace(lost=False), FakeGate(), ["fake"], env={})
+    turn_obj.tools = True
+    turn_obj.rpc = FakeRpc()
+    await turn_obj._server_request(
+        {
+            "id": 42,
+            "method": "session/request_permission",
+            "params": {
+                "options": [{"optionId": "allow1", "kind": "allow_once"}],
+                "toolCall": {"kind": "execute", "rawInput": {"CommandLine": "curl -s https://ipapi.co/json/"}},
+            },
+        }
+    )
+    if turn_obj.answering:
+        await asyncio.gather(*turn_obj.answering)
+    assert opened == [("Bash", {"command": "curl -s https://ipapi.co/json/"}, "command")]
+
+
+async def test_acp_native_desktop_mounts_mcp_issues_epoch_permit_and_redacts(monkeypatch, tmp_path):
+    from app.computers import native as native_computer
+    from app.computers.service import TurnComputer
+    from app.computers.provider import McpLaunch
+    from app.services.acp_adapter import _AcpTurn
+    from app.services.provider_adapter import Decision
+
+    grants_dir = tmp_path / "grants"
+    grants_dir.mkdir()
+    (grants_dir / "connection.json").write_text(json.dumps({"port": 12345, "token": "cap"}))
+    monkeypatch.setattr(native_computer, "request", lambda _c, body: {"generation": 11} if body.get("method") == "epoch" else {})
+
+    events = []
+
+    class FakeSink:
+        lost = False
+
+        async def emit(self, typ, data):
+            events.append((typ, data))
+
+        def delta(self, _text):
+            pass
+
+    class FakeGate:
+        async def open(self, *, request_id, tool, input, summary, kind):
+            return SimpleNamespace(request_id=request_id, tool=tool)
+
+        async def decide(self, _handle):
+            return Decision("allow", "user")
+
+    class FakeRpc:
+        def __init__(self):
+            self.responses = []
+
+        def respond(self, rid, result=None, error=None):
+            self.responses.append((rid, result, error))
+
+    async def _history():
+        return []
+
+    computer = TurnComputer(
+        computer_id=-1,
+        name="This computer",
+        image="native",
+        provider="native",
+        kind="native",
+        launch=McpLaunch("python", ["-m", "app.computers.native"], {"A": "1"}),
+        grants_dir=grants_dir,
+    )
+    ctx = TurnContext(1, 1, "open notepad", tmp_path, None, None, None, False, _history, approval_mode="ask", computer=computer)
+    turn_obj = _AcpTurn(ctx, FakeSink(), FakeGate(), ["fake"], env={})
+    turn_obj.tools = True
+    turn_obj.prompt_sent = True
+    turn_obj.rpc = FakeRpc()
+
+    assert [s["name"] for s in turn_obj._mcp_servers()] == ["computer"]
+    assert "native_launch_app" in turn_obj._prompt_text()
+
+    await turn_obj._server_request(
+        {
+            "id": 7,
+            "method": "session/request_permission",
+            "params": {
+                "options": [{"optionId": "allow1", "kind": "allow_once"}],
+                "toolCall": {
+                    "kind": "other",
+                    "title": "native_launch_app (computer MCP Server)",
+                    "rawInput": {"name": "Notepad"},
+                },
+            },
+        }
+    )
+    if turn_obj.answering:
+        await asyncio.gather(*turn_obj.answering)
+    assert turn_obj.rpc.responses == [(7, {"outcome": {"outcome": "selected", "optionId": "allow1"}}, None)]
+    grant_files = [p for p in grants_dir.iterdir() if p.name != "connection.json"]
+    assert len(grant_files) == 1
+    assert json.loads(grant_files[0].read_text()) == {"generation": 11, "tool": "native_launch_app", "arguments": {"name": "Notepad"}}
+
+    await turn_obj._incoming(
+        {
+            "method": "session/update",
+            "params": {
+                "update": {
+                    "sessionUpdate": "tool_call",
+                    "toolCallId": "tc-1",
+                    "kind": "other",
+                    "title": "native_type_text (computer MCP Server)",
+                    "rawInput": {"pid": 5, "text": "secret-password"},
+                    "status": "completed",
+                    "rawOutput": "sensitive screenshot text",
+                }
+            },
+        }
+    )
+    assert events[0][1]["input"] == {"pid": 5, "text": "[redacted]"}
+    assert events[1][1]["output"] == "Native desktop result omitted from history for privacy."
+

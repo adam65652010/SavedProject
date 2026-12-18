@@ -1,0 +1,137 @@
+{
+  "name": "suparagent-desktop",
+  "version": "0.8.14",
+  "private": true,
+  "description": "Suparagent desktop app: an Electron window around the local backend. Runs from a source checkout or installed.",
+  "main": "main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "app": "node scripts/run.js",
+    "setup": "node scripts/setup.js",
+    "prepare:native": "node scripts/prepare-native.js",
+    "build": "node scripts/build.js",
+    "start": "node scripts/launch.js start",
+    "dev": "node scripts/launch.js dev",
+    "doctor": "node scripts/doctor.js",
+    "mcp:stdio": "node src/mcp-stdio.js",
+    "test": "node --test \"test/*.test.js\"",
+    "e2e": "node e2e/run.js",
+    "e2e:smoke": "node e2e/source-smoke.js",
+    "e2e:ui": "playwright test",
+    "e2e:ui:real": "node playwright/run-real.js",
+    "package": "node scripts/package.js",
+    "smoke:packaged": "node scripts/smoke-packaged.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.0"
+  },
+  "author": "Suparagent",
+  "build": {
+    "appId": "app.suparagent.desktop",
+    "productName": "Suparagent",
+    "executableName": "Suparagent",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "splash.html",
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/suparagent-backend",
+        "to": "backend"
+      },
+      {
+        "from": "../frontend/out",
+        "to": "ui"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "tray.png"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "tray.ico"
+      },
+      {
+        "from": "build/app-update.yml",
+        "to": "app-update.yml"
+      },
+      {
+        "from": "native-control",
+        "to": "native-control"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Suparagent chat link",
+        "schemes": [
+          "suparagent"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Suparagent-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "artifactName": "Suparagent-${version}-arm64.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Suparagent listens only while you hold Speak in Point and ask or dictation, so it can turn your words into text on this computer.",
+        "NSScreenCaptureUsageDescription": "Suparagent captures the screen only when you turn on desktop control for an agent, so it can see the app windows you ask it to use."
+      }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Anil-matcha",
+        "repo": "suparagent",
+        "releaseType": "prerelease"
+      }
+    ]
+  },
+  "dependencies": {
+    "@trycua/cua-driver": "0.45.4",
+    "electron-updater": "^6.8.11"
+  }
+}

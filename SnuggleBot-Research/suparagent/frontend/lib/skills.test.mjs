@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { api } from './api.ts';
+import { isSkillName, learnableTurn, parseSkillCommand, skillCompletions, skillErrorText, skillSkeleton, slugSkillName, sourceLabel, toggleSkill, usedSkills } from './skills.ts';
+
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
+function respond(status, body) {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  };
+  return calls;
+}
+
+test('slugSkillName makes a valid name', () => {
+  assert.equal(slugSkillName('  Review the Expenses! '), 'review-the-expenses');
+  assert.equal(slugSkillName('Crème brûlée'), 'creme-brulee');
+  assert.equal(slugSkillName('???'), '');
+  assert.equal(slugSkillName('a'.repeat(100)).length, 48);
+  assert.ok(isSkillName(slugSkillName('Weekly report 2')));
+  assert.ok(!isSkillName('Bad Name') && !isSkillName('') && !isSkillName('a--b') && !isSkillName('-a'));
+});
+
+test('skeleton has the six sections and seeds the purpose', () => {
+  const s = skillSkeleton('Check expenses against the policy. Flag anything over 50.');
+  for (const h of ['Purpose', 'Required inputs', 'Steps', 'Validation checks', 'Output format', 'Approval boundary']) assert.match(s.body, new RegExp(`## ${h}`));
+  assert.match(s.body, /Check expenses against the policy\. Flag anything over 50\./);
+  assert.equal(s.description, 'Check expenses against the policy.');
+  assert.equal(s.name, 'check-expenses-against-the-policy');
+  const empty = skillSkeleton();
+  assert.equal(empty.name, ''); assert.equal(empty.description, '');
+});
+
+test('parseSkillCommand only matches known skills', () => {
+  const known = ['expense-review', 'brief'];
+  assert.deepEqual(parseSkillCommand('/expense-review  q3 file.csv', known), { name: 'expense-review', rest: 'q3 file.csv' });
+  assert.deepEqual(parseSkillCommand('/brief', known), { name: 'brief', rest: '' });
+  assert.equal(parseSkillCommand('/unknown go', known), null);
+  assert.equal(parseSkillCommand('please /brief', known), null);
+  assert.equal(parseSkillCommand('/usr/bin/ls', known), null);
+});
+
+test('completions and toggling respect enabled state and the limit of three', () => {
+  const list = [
+    { name: 'brief', enabled: true }, { name: 'budget', enabled: true }, { name: 'bank', enabled: false }, { name: 'other', enabled: true },
+  ];
+  assert.deepEqual(skillCompletions('/b', list).map((s) => s.name), ['brief', 'budget']);
+  assert.deepEqual(skillCompletions('/b', list, ['brief']).map((s) => s.name), ['budget']);
+  assert.deepEqual(skillCompletions('/', list, ['brief', 'budget']).map((s) => s.name), ['other']);
+  assert.deepEqual(skillCompletions('/', list, ['brief', 'budget', 'other']), []);
+  assert.deepEqual(skillCompletions('/brief now', list), []);
+  assert.deepEqual(skillCompletions('hello', list), []);
+  assert.deepEqual(toggleSkill(['a'], 'b'), ['a', 'b']);
+  assert.deepEqual(toggleSkill(['a', 'b'], 'a'), ['b']);
+  assert.deepEqual(toggleSkill(['a', 'b', 'c'], 'd'), ['a', 'b', 'c']);
+});
+
+test('skills routes', async () => {
+  let calls = respond(200, []);
+  await api.listSkills(3);
+  assert.match(calls[0].url, /\/agents\/3\/skills$/);
+  calls = respond(200, {});
+  await api.saveSkill(3, 'a-b', { description: 'd', body: 'b', enabled: false, source: 'user' });
+  assert.equal(calls[0].options.method, 'PUT');
+  assert.match(calls[0].url, /\/agents\/3\/skills\/a-b$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { description: 'd', body: 'b', enabled: false, source: 'user' });
+  calls = respond(204);
+  await api.deleteSkill(3, 'a-b');
+  assert.equal(calls[0].options.method, 'DELETE');
+  calls = respond(200, { name: 'x', description: '', body: '', warnings: [] });
+  await api.previewSkill(3, '# hi');
+  assert.match(calls[0].url, /\/agents\/3\/skills\/import$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { markdown: '# hi' });
+});
+
+test('sendTurn adds skills only when chosen', async () => {
+  let calls = respond(200, { id: 1 });
+  await api.sendTurn(1, 'hi');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { prompt_text: 'hi' });
+  calls = respond(200, { id: 1 });
+  await api.sendTurn(1, 'hi', ['f1'], ['brief']);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { prompt_text: 'hi', attachment_ids: ['f1'], skills: ['brief'] });
+});
+
+test('small helpers', () => {
+  assert.deepEqual(usedSkills({ names: ['a', 3, 'b'] }), ['a', 'b']);
+  assert.deepEqual(usedSkills({}), []);
+  assert.equal(sourceLabel('imported'), 'Imported');
+  assert.match(skillErrorText({ code: 'skill_unavailable', message: 'x' }), /no longer available/);
+});
+
+
+test('learn offers only the latest completed person request', () => {
+  const user = { kind: 'user', turnId: 7 };
+  assert.equal(learnableTurn([user]), null);
+  assert.equal(learnableTurn([user, { kind: 'turn_end', turnId: 7, status: 'failed' }]), null);
+  assert.equal(learnableTurn([user, { kind: 'turn_end', turnId: 7, status: 'completed' }]), 7);
+  assert.equal(learnableTurn([user, { kind: 'turn_end', turnId: 7, status: 'completed' }, { kind: 'user', turnId: 8 }]), null);
+});
+
+test('learn preview, reviewed save and revision-bound undo use distinct requests', async () => {
+  let calls = respond(200, {});
+  const source = { thread_id: 5, turn_id: 7 };
+  await api.learnSkill(3, source);
+  assert.match(calls[0].url, /skills\/learn$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), source);
+  calls = respond(201, {});
+  await api.saveLearnedSkill(3, 'review', { ...source, description: 'd', body: 'b', reviewed: true });
+  assert.match(calls[0].url, /skills\/learn\/review$/);
+  assert.equal(JSON.parse(calls[0].options.body).reviewed, true);
+  calls = respond(204);
+  await api.undoLearnedSkill(3, 'review', 'revision');
+  assert.match(calls[0].url, /skills\/review\/undo$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { revision: 'revision' });
+  assert.equal(sourceLabel('learned:5:7'), 'Learned from a run');
+});
+
+test('parseTriggers normalizes and caps phrases', async () => {
+  const { parseTriggers } = await import('./skills.ts');
+  assert.deepEqual(parseTriggers(' Weekly  Report, status update\nweekly report | ab '), ['weekly report', 'status update']);
+  assert.equal(parseTriggers(Array.from({ length: 12 }, (_, i) => `phrase ${i}`).join(',')).length, 8);
+  assert.deepEqual(parseTriggers(''), []);
+});
+
+test('suggestSkills matches whole phrases for enabled, unpicked skills', async () => {
+  const { suggestSkills } = await import('./skills.ts');
+  const mk = (name, triggers, enabled = true) => ({ name, description: '', enabled, source: 'user', bytes: 0, updated_at: null, triggers });
+  const pool = [mk('weekly', ['weekly report']), mk('expenses', ['expense check']), mk('off', ['weekly report'], false), mk('plain', undefined)];
+  assert.deepEqual(suggestSkills('Write the Weekly   report please', pool).map((s) => s.name), ['weekly']);
+  assert.deepEqual(suggestSkills('weekly report', pool, ['weekly']), []);
+  assert.deepEqual(suggestSkills('weekly reports', pool), []);
+  assert.deepEqual(suggestSkills('', pool), []);
+});
+
+test('suggestSkills calls the suggest route with the text', async () => {
+  const calls = respond(200, []);
+  await api.suggestSkills(4, 'weekly report');
+  assert.match(calls[0].url, /\/agents\/4\/skills\/suggest$/);
+  assert.equal(calls[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { text: 'weekly report' });
+});

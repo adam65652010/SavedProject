@@ -1,0 +1,28 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AppsSections } from "@/components/bot-profile/access";
+import { BotSubpage } from "@/components/bot-profile/bot-subpage";
+import { openInBotAdmin } from "@/lib/bot-admin/redirect";
+
+/** This Bot's Apps: yours it may use, and every app it holds with whether it's ready for you. */
+export const Route = createFileRoute("/_authed/_app/bots/$agentId/apps")({
+  beforeLoad: ({ context, params }) =>
+    openInBotAdmin(
+      context.queryClient,
+      params.agentId,
+      "/bot-admin/$botId/connectors",
+    ),
+  component: AppsPage,
+});
+
+function AppsPage() {
+  const { agentId } = Route.useParams();
+  return (
+    <BotSubpage
+      agentId={agentId}
+      description="Manage the apps this Bot can use. Connect your accounts under Apps in the sidebar."
+      title="Apps"
+    >
+      {(agent) => <AppsSections agent={agent} />}
+    </BotSubpage>
+  );
+}

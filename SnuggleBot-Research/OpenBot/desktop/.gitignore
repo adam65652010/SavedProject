@@ -1,0 +1,18 @@
+dist/
+node_modules/
+target/
+
+# Written by Tauri from the capabilities and the plugins in Cargo.toml. Build output that
+# happens to be JSON, so it is regenerated on every build and belongs to nobody to review.
+src-tauri/gen/
+build-version.json
+src-tauri/tauri.build-version.conf.json
+src-tauri/build-version.plist
+src-tauri/tauri.signed-pinned.conf.json
+
+# Screenshots and reports from `bun run desktop-workbench:shot`.
+workbench-shots/
+
+# Scenes made by `bun run workbench:import` from troubleshooting files. Those files come from
+# customers: never commit them.
+workbench/scenes/imported/*.json

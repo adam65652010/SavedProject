@@ -1,0 +1,246 @@
+/*
+ * OpenDots: its own compact chrome (a rail, a sidebar, a top bar and a pane), in OpenBot's colors.
+ * Every role below reads the scheme's color that means the same (tokens/src/scheme.ts), so every
+ * text color meets the scheme's contrast in light and in dark (tokens/tests/contrast.test.ts).
+ *
+ * `:root[data-skin="opendots"]` is light and `:root[data-skin="opendots"].dark` is dark, and what
+ * either sets is set in both.
+ */
+:root[data-skin="opendots"] {
+  color-scheme: light;
+  --opendots-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --opendots-pane-shadow: -8px 0 28px #20263418;
+  --opendots-composer-shadow: 0 3px 14px #00000006;
+}
+
+:root[data-skin="opendots"].dark {
+  color-scheme: dark;
+  --opendots-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --opendots-pane-shadow: -8px 0 28px #00000026;
+  --opendots-composer-shadow: 0 3px 14px #0000000a;
+}
+
+/*
+ * The skin's own roles, read from OpenBot's scheme: a skin keeps its own structure and wears
+ * OpenBot's colors, so each role is the scheme's color that means the same, and follows light,
+ * dark and a customer's theme as OpenBot's own screens do.
+ */
+:root[data-skin="opendots"],
+:root[data-skin="opendots"].dark {
+  --opendots-rail: var(--sidebar);
+  --opendots-sidebar: var(--sidebar);
+  --opendots-topbar: var(--card);
+  --opendots-pane: var(--background);
+  --opendots-line: var(--border);
+  /*
+   * A row or an icon button under the pointer: half of the tint the row you are on takes. In light
+   * the scheme's accent is barely off the sidebar (1.03:1), and in dark it is brighter than that
+   * tint, so a hovered row looked more open than the open one.
+   */
+  --opendots-hover: color-mix(
+    in oklab,
+    var(--opendots-active) 50%,
+    transparent
+  );
+  --opendots-active: var(--sidebar-accent);
+  --opendots-active-ink: var(--sidebar-accent-foreground);
+  /*
+   * The Bot's name under a conversation, and a count: quiet text with no fill of its own, so a
+   * hovered or open row's tint runs under it. On the row you are on it takes the row's ink (below).
+   */
+  --opendots-tag: transparent;
+  --opendots-tag-ink: var(--muted-foreground);
+  --opendots-nav-ink: var(--muted-foreground);
+  --opendots-dot-ink: var(--sidebar-foreground);
+  --opendots-new-chat-ink: var(--sidebar-foreground);
+  --opendots-label: var(--muted-foreground);
+  --opendots-muted: var(--muted-foreground);
+  --opendots-faint: var(--muted-foreground);
+  --opendots-icon: var(--muted-foreground);
+  --opendots-rail-icon: var(--muted-foreground);
+  --opendots-accent: var(--primary);
+  --opendots-crumb: var(--muted-foreground);
+  --opendots-crumb-ink: var(--foreground);
+  --opendots-toggle-ink: var(--muted-foreground);
+  --opendots-pause-ink: var(--muted-foreground);
+  --opendots-menu-ink: var(--foreground);
+  --opendots-tab: var(--muted);
+  /* A closed tab or toggle under the pointer: half of the fill it takes when open. */
+  --opendots-tab-hover: color-mix(
+    in oklab,
+    var(--opendots-tab) 50%,
+    transparent
+  );
+  --opendots-eyebrow: var(--muted-foreground);
+  --opendots-user-bubble: var(--secondary);
+  --opendots-user-bubble-ink: var(--secondary-foreground);
+  --opendots-assistant-ink: var(--foreground);
+  --opendots-composer-line: var(--border);
+  --opendots-composer-focus: var(--ring);
+  --opendots-send-off: var(--muted);
+  --opendots-send-off-ink: var(--muted-foreground);
+  --opendots-note: var(--muted-foreground);
+  --opendots-persona-ink: var(--muted-foreground);
+  --opendots-text-button: var(--muted-foreground);
+  --opendots-avatar: var(--secondary);
+  --opendots-avatar-line: var(--border);
+  --opendots-avatar-ink: var(--secondary-foreground);
+  --opendots-error-ink: var(--destructive);
+}
+
+/*
+ * The row you are on, in the sidebar: the Bot's name and a count under it take the row's ink, as
+ * its title does. The quiet ink measures 4.49:1 on the open row's tint in light, under 4.5.
+ */
+:root[data-skin="opendots"] [aria-current="page"] {
+  --opendots-tag-ink: var(--opendots-active-ink);
+}
+
+/* OpenDots sets its type in the system face, not Inter, at a 14px base. */
+:root[data-skin="opendots"],
+:root[data-skin="opendots"] body {
+  font-family: var(--opendots-font);
+  font-synthesis: none;
+}
+
+/*
+ * OpenBot's pages inside the frame, drawn the OpenDots way. Each rule reaches only into
+ * `[data-opendots-main]`, the frame's page slot, so Settings and Admin keep OpenBot's own layout in
+ * OpenDots' colours.
+ */
+
+/* Your own message, with OpenDots' one squared corner. */
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="bubble"][data-align="end"]
+  > [data-slot="bubble-content"] {
+  background: var(--opendots-user-bubble);
+  color: var(--opendots-user-bubble-ink);
+  border-radius: 17px 17px 5px 17px;
+  padding: 11px 16px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* A Bot's message is plain prose on the canvas, a shade softer than the ink. */
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="bubble"][data-align="start"][data-variant="ghost"]
+  > [data-slot="bubble-content"] {
+  color: var(--opendots-assistant-ink);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/*
+ * OpenBot's pages are reached through the `data-slot` hooks they publish for skins (`composer`,
+ * `composer-send`, `conversation-header`, `composer-column`, `detail-pane*`), never through
+ * their Tailwind classes, so restyling a page cannot quietly break the skin.
+ */
+
+/* The composer is OpenDots' rounded card on the canvas: a 22px radius, a hairline and a breath of shadow. */
+:root[data-skin="opendots"] [data-opendots-main] [data-slot="composer"] {
+  background: var(--background);
+  border-radius: 22px;
+  border-color: var(--opendots-composer-line);
+  box-shadow: var(--opendots-composer-shadow);
+}
+
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="composer"]:focus-within {
+  border-color: var(--opendots-composer-focus);
+  box-shadow: var(--opendots-composer-shadow);
+}
+
+/* Until there is something to send, OpenDots' send disc is a pale grey with a grey arrow, not a dimmed ink. */
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="composer-send"]:disabled {
+  background: var(--opendots-send-off);
+  color: var(--opendots-send-off-ink);
+  opacity: 1;
+}
+
+/*
+ * A conversation's own header row sits directly under the top bar. OpenDots draws no rule under
+ * its chat header, so the two read as one band instead of two stacked bars.
+ */
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="conversation-header"] {
+  border-bottom-color: transparent;
+}
+
+/* The coworker home steps aside as soon as the conversation has a message to show. */
+:root[data-skin="opendots"]
+  [data-opendots-main]:has([data-slot="message"])
+  [data-opendots-persona] {
+  display: none;
+}
+
+/*
+ * Where the conversation column is no wider than its composer, OpenDots still keeps the composer
+ * and its notices off the edges of the pane; OpenBot's runs them flush. 972px is the widest window
+ * at which the 672px column fills the pane beside the rail and sidebar.
+ */
+@media (max-width: 972px) {
+  :root[data-skin="opendots"]
+    [data-opendots-main]
+    [data-slot="composer-column"] {
+    padding-inline: 16px;
+  }
+}
+
+/*
+ * A conversation's own Computer pane, which the top bar's computer toggle opens there, dressed as
+ * OpenDots' right pane: its grey ground, a ruled 56px header and the title as the selected tab.
+ * Only the Computer gives the pane a title; Bot settings leave it empty and keep a plain header.
+ */
+:root[data-skin="opendots"] [data-opendots-main] [data-slot="detail-pane"] {
+  background: var(--opendots-pane);
+  border-left-color: var(--opendots-line);
+}
+
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="detail-pane-header"] {
+  height: 56px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--opendots-line);
+  background: var(--opendots-pane);
+}
+
+:root[data-skin="opendots"]
+  [data-opendots-main]
+  [data-slot="detail-pane-title"]:not(:empty) {
+  width: auto;
+  flex: none;
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--opendots-tab);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+/*
+ * Reduced motion. The frame's own chrome (rail, sidebar, top bar, computer pane, phone drawer) and
+ * the menus, tooltips, sheets and dialogs it opens stop moving: no transitions, no animations.
+ * OpenBot's orb in the rail already stills itself through `useReducedMotion`. No `!important`:
+ * this rule sits in no cascade layer, so it outranks every Tailwind utility as it is.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="opendots"] [data-opendots-chrome],
+  :root[data-skin="opendots"] [data-opendots-chrome] *,
+  :root[data-skin="opendots"] [data-slot="tooltip-content"],
+  :root[data-skin="opendots"] [data-slot="dropdown-menu-content"],
+  :root[data-skin="opendots"] [data-slot="context-menu-content"],
+  :root[data-skin="opendots"] [data-slot="select-content"],
+  :root[data-skin="opendots"] [data-slot="sheet-content"],
+  :root[data-skin="opendots"] [data-slot="sheet-overlay"],
+  :root[data-skin="opendots"] [data-slot="dialog-content"],
+  :root[data-skin="opendots"] [data-slot="dialog-overlay"] {
+    animation: none;
+    transition: none;
+  }
+}

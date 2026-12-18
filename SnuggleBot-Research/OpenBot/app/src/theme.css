@@ -1,0 +1,288 @@
+/*
+ * Dark under the app's `.dark`, and inside anything marked `data-color-scheme="dark"`; never inside
+ * something marked `data-color-scheme="light"`. A themed artifact whose own surface is light (a
+ * cream deck) is drawn light in the dark app, its code and controls included, and the other way
+ * round (components/artifacts/kinds/theme.tsx). One line: the artifacts kit copies it as one.
+ */
+/* biome-ignore format: the artifacts kit reads this rule as one line */
+@custom-variant dark (&:is(.dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *):not([data-color-scheme="light"], [data-color-scheme="light"] *));
+
+:root {
+  color-scheme: light;
+  /*
+   * The colors are OpenBot's one scheme, written here from tokens/src/scheme.ts, where each one's
+   * light and dark value and what it means live. Change a color there, never here.
+   */
+  /* tokens/src/scheme.ts, light: all (bun run tokens:generate) */
+  --background: oklch(0.986 0 0);
+  --foreground: oklch(0.179 0.0108 272);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.179 0.0108 272);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.179 0.0108 272);
+  --primary: oklch(0.179 0.0108 272);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.963 0.006 272);
+  --secondary-foreground: oklch(0.179 0.0108 272);
+  --muted: oklch(0.937 0.0054 272);
+  --muted-foreground: oklch(0.46 0.0078 272);
+  --accent: oklch(0.963 0.006 272);
+  --accent-foreground: oklch(0.179 0.0108 272);
+  --destructive: oklch(0.46 0.173 22.6);
+  --success: oklch(0.451 0.0903 168.6);
+  --warning: oklch(0.477 0.143 44);
+  --in-progress: oklch(0.448 0.189 261.7);
+  --border: oklch(0.179 0.0108 272 / 10%);
+  --input: oklch(0.179 0.0108 272 / 10%);
+  --border-lit: oklch(0.179 0.0108 272 / 6%);
+  --ring: oklch(0.567 0.1585 275.2);
+  --chart-1: oklch(0.46 0.2 264);
+  --chart-2: oklch(0.66 0.146 66);
+  --chart-3: oklch(0.62 0.122 170);
+  --chart-4: oklch(0.5 0.2 18);
+  --chart-5: oklch(0.6 0.2 286);
+  --empty-pattern-color: oklch(0.746 0.1268 275.2);
+  --sidebar: oklch(0.911 0.006 272);
+  --sidebar-foreground: oklch(0.179 0.0108 272);
+  --sidebar-primary: oklch(0.179 0.0108 272);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.767 0.0951 275.2 / 30%);
+  --sidebar-accent-foreground: oklch(0.179 0.0108 272);
+  --sidebar-border: oklch(0.179 0.0108 272 / 10%);
+  --sidebar-ring: oklch(0.567 0.1585 275.2);
+  /* end of tokens/src/scheme.ts */
+  /*
+   * Every corner comes from this (docs/app-guidelines.md, "The look"), the design's radius base:
+   * 12px cards, 9.6px controls, 16.8px menus and dialogs.
+   */
+  --radius: 0.75rem;
+  /*
+   * The pattern behind empty states, in three parts so a customer can change each without touching
+   * a component: the tile (an SVG used as a mask, so only its shapes' opacity matters), its colour
+   * (`--empty-pattern-color`, in the scheme), and how strongly it shows. Turn it off with
+   * `--empty-pattern-opacity: 0`. Skins turn it off in skins.css, since it is drawn for this palette.
+   */
+  --empty-pattern: url("./assets/patterns/dot-matrix.svg");
+  --empty-pattern-opacity: 0.25;
+}
+
+.dark {
+  color-scheme: dark;
+  /* tokens/src/scheme.ts, dark: all (bun run tokens:generate) */
+  --background: oklch(0.172 0.0032 286);
+  --foreground: oklch(0.962 0.002 286);
+  --card: oklch(0.203 0.0031 286);
+  --card-foreground: oklch(0.962 0.002 286);
+  --popover: oklch(0.203 0.0031 286);
+  --popover-foreground: oklch(0.962 0.002 286);
+  --primary: oklch(0.962 0.002 286);
+  --primary-foreground: oklch(0.172 0.0032 286);
+  --secondary: oklch(0.246 0.0028 286);
+  --secondary-foreground: oklch(0.962 0.002 286);
+  --muted: oklch(0.323 0.0026 286);
+  --muted-foreground: oklch(0.719 0.0022 286);
+  --accent: oklch(0.323 0.0026 286);
+  --accent-foreground: oklch(0.962 0.002 286);
+  --destructive: oklch(0.77 0.135 22);
+  --success: oklch(0.782 0.1307 173);
+  --warning: oklch(0.783 0.156 60.7);
+  --in-progress: oklch(0.821 0.089 262.1);
+  --border: oklch(0.962 0.002 286 / 12%);
+  --input: oklch(0.962 0.002 286 / 12%);
+  --border-lit: oklch(0.962 0.002 286 / 20%);
+  --ring: oklch(0.61 0.1585 275.2);
+  --chart-1: oklch(0.58 0.2 264);
+  --chart-2: oklch(0.76 0.168 66);
+  --chart-3: oklch(0.86 0.17 170);
+  --chart-4: oklch(0.6 0.2 18);
+  --chart-5: oklch(0.76 0.128 286);
+  --empty-pattern-color: oklch(0.832 0.0951 275.2);
+  --sidebar: oklch(0.14 0.002 286);
+  --sidebar-foreground: oklch(0.962 0.002 286);
+  --sidebar-primary: oklch(0.962 0.002 286);
+  --sidebar-primary-foreground: oklch(0.172 0.0032 286);
+  --sidebar-accent: oklch(0.832 0.0951 275.2 / 14%);
+  --sidebar-accent-foreground: oklch(0.962 0.002 286);
+  --sidebar-border: oklch(0.962 0.002 286 / 12%);
+  --sidebar-ring: oklch(0.61 0.1585 275.2);
+  /* end of tokens/src/scheme.ts */
+  --empty-pattern-opacity: 0.15;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  position: relative;
+  min-width: 20rem;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  /*
+   * "Inter Variable" is the face @fontsource-variable/inter loads. It covers Latin, Cyrillic, Greek
+   * and Vietnamese, each subset fetched only when a page uses its letters; every other script falls
+   * through to the system's face, letter by letter.
+   */
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * THERE IS DELIBERATELY NO `button, input, textarea, select { font: inherit }` HERE.
+ *
+ * Form controls do need it — Chrome otherwise draws them in its own ~13.3px system font — and
+ * Tailwind's Preflight already does exactly that, inside `@layer base`, where a utility can still
+ * override it. A second copy written here would sit in NO layer, and an unlayered rule outranks
+ * every layered one no matter how specific: a bare `input` selector beats `.text-sm`. That is not a
+ * specificity fight anybody wins, because layers are resolved before specificity is even consulted.
+ *
+ * One was here, and it silently disabled every `text-*` on every button, input, textarea and select
+ * in the app. Nothing looked broken; the sizes were simply never applied, and the labels — which are
+ * not in that selector list — rendered a size smaller than the fields they belonged to.
+ */
+
+/*
+ * Text is sized on a 15px base while everything else is on Tailwind's 16px rem.
+ *
+ * The root stays at the browser's 16px so spacing, sizes and radii land on Tailwind's 4px grid
+ * (`p-4` is 16px, `h-8` is 32px). Only type is smaller: each step below is Tailwind's default times
+ * 15/16, so `text-sm` is 13.125px, `text-xs` 11.25px and `text-2xl` 22.5px. Inter's tall lowercase
+ * reads a size larger than most faces, and on Tailwind's own steps the app felt a size too big.
+ * Line heights are Tailwind's unitless ratios and scale with them. `body` reads `--text-base`, so
+ * unclassed text is 15px too.
+ *
+ * `--text-conversation` is ours: the size a conversation's messages are set in. `--text-composer-touch`
+ * is the message box's on a touch screen.
+ */
+@theme inline {
+  --text-xs: 0.703125rem; /* 11.25px */
+  --text-sm: 0.8203125rem; /* 13.125px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-lg: 1.0546875rem; /* 16.875px */
+  --text-xl: 1.171875rem; /* 18.75px */
+  --text-2xl: 1.40625rem; /* 22.5px */
+  --text-3xl: 1.7578125rem; /* 28.125px */
+  --text-4xl: 2.109375rem; /* 33.75px */
+  --text-conversation: 0.9375rem; /* 15px */
+  --text-conversation--line-height: 1.5;
+  /* The message box on a touch screen: iPhone Safari zooms the page into a field under 16px. */
+  --text-composer-touch: 1rem; /* 16px */
+  --text-composer-touch--line-height: 1.5;
+  --font-heading: var(--font-sans);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-border-lit: var(--border-lit);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-in-progress: var(--in-progress);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * A line is one pixel of the screen, not one CSS pixel. On a sharp screen (two device pixels to the
+ * CSS pixel, every Mac and phone) a 1px border is drawn two device pixels thick and reads as a
+ * stroke; Linear's lines are half that, and that is most of why they look fine. `--hairline` is 1px,
+ * and half a pixel from 2x up. Tailwind's `border`, `border-t`, `divide-y` and the rest take it as
+ * their width, and the drawn lines (`Separator`, a menu's separator) are `h-(--hairline)`.
+ *
+ * A checkbox's and a radio's edge is the control itself, at 3:1, so they ask for `border-1` and keep
+ * the full pixel. A number (`border-2`) is always what it says.
+ */
+:root {
+  --hairline: 1px;
+}
+@media (min-resolution: 2x) {
+  :root {
+    --hairline: 0.5px;
+  }
+}
+@theme inline {
+  --default-border-width: var(--hairline);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /*
+   * The thumb is `muted-foreground`, not `border`. A line is about 1.25:1, too faint for the one
+   * mark that says a list scrolls and where you are in it. `muted-foreground` is 4.5:1 or more on
+   * every surface, in light and dark.
+   */
+  ::-webkit-scrollbar-thumb {
+    background: var(--muted-foreground);
+    border-radius: 5px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted-foreground) transparent;
+  }
+}
+
+/*
+ * Row descriptions wrap on sense rather than on width.
+ *
+ * Here rather than on the `ItemDescription` primitive, which is where this started. The reason was
+ * that the primitive was vendored and the next `shadcn add item` would silently remove anything put
+ * inside it; the primitives are the repository's own now, so that is no longer true. It stays here
+ * because it belongs with the other layout rules rather than inside one primitive.
+ *
+ * The primitive already emits the attribute this selects, so nothing has to be edited for it to
+ * apply, and nothing upstream can take it away.
+ */
+[data-slot="item-description"] {
+  text-wrap: pretty;
+}

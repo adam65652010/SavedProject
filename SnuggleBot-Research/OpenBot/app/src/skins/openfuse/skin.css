@@ -1,0 +1,289 @@
+/*
+ * OpenFuse: its own airy shapes, pills and tiles, in OpenBot's colors. Every role below reads the
+ * scheme's color that means the same (tokens/src/scheme.ts), so it follows light and dark.
+ *
+ * What a mode sets is set for both. A skin's `:root[data-skin]` outranks OpenBot's `.dark`, so a
+ * value set only for light would leak into dark.
+ */
+
+:root[data-skin="openfuse"] {
+  color-scheme: light;
+  --openfuse-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-sans: var(--openfuse-font);
+  --openfuse-pill-shadow: rgba(19, 38, 49, 0.07);
+  --openfuse-scrim: rgba(35, 48, 44, 0.25);
+  --openfuse-composer-shadow: rgba(24, 56, 75, 0.06);
+}
+
+:root[data-skin="openfuse"].dark {
+  color-scheme: dark;
+  --openfuse-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-sans: var(--openfuse-font);
+  --openfuse-pill-shadow: rgba(0, 0, 0, 0.45);
+  --openfuse-scrim: rgba(4, 8, 10, 0.6);
+  --openfuse-composer-shadow: rgba(0, 0, 0, 0.35);
+}
+
+/*
+ * The skin's own roles, read from OpenBot's scheme: a skin keeps its own structure and wears
+ * OpenBot's colors, so each role is the scheme's color that means the same, and follows light,
+ * dark and a customer's theme as OpenBot's own screens do.
+ */
+:root[data-skin="openfuse"],
+:root[data-skin="openfuse"].dark {
+  --openfuse-accent: var(--primary);
+  --openfuse-sky: var(--muted);
+  --openfuse-green: var(--muted);
+  --openfuse-lavender: var(--muted);
+  --openfuse-orange: var(--muted);
+  --openfuse-danger-tint: color-mix(
+    in oklab,
+    var(--destructive) 10%,
+    transparent
+  );
+  /*
+   * A tab, a row or a button in its states, as steps of one fill: selected is the scheme's
+   * secondary, hovered is half of it, and pressed is a shade deeper, as OpenBot's own bubble
+   * darkens on hover (components/ui/bubble.tsx). In light the scheme's secondary, muted and accent
+   * are one color, so pointing each state at one of them would draw all three alike.
+   */
+  --openfuse-selected: var(--secondary);
+  --openfuse-hover: color-mix(in oklab, var(--secondary) 50%, transparent);
+  --openfuse-pressed: color-mix(
+    in oklch,
+    var(--secondary),
+    var(--foreground) 5%
+  );
+  --openfuse-primary-hover: color-mix(
+    in oklab,
+    var(--primary) 90%,
+    transparent
+  );
+  --openfuse-pill: var(--card);
+  --openfuse-pill-border: var(--border);
+  /* A sheet's grab handle is a mark to find, not a line: secondary text, as the scrollbar's thumb. */
+  --openfuse-handle: var(--muted-foreground);
+  --openfuse-quiet: var(--muted-foreground);
+  --openfuse-green-dot: var(--success);
+  --openfuse-green-ring: color-mix(in oklab, var(--success) 25%, transparent);
+  --openfuse-blue-dot: var(--primary);
+  --openfuse-blue-ring: color-mix(in oklab, var(--primary) 15%, transparent);
+  --openfuse-focus: var(--ring);
+  /* The person's words on the fill OpenBot gives them; the Bot's on a card, with a hairline. */
+  --openfuse-user-bubble: var(--muted);
+  --openfuse-bot-bubble: var(--card);
+  --openfuse-bot-bubble-line: var(--border);
+  --openfuse-composer: var(--card);
+  --openfuse-composer-border: var(--border);
+  --openfuse-send-idle: var(--muted);
+}
+
+/*
+ * OpenFuse is set in the device's own system font. `--font-sans` above is the token OpenBot's
+ * headings read; the page itself takes it here, because OpenBot names Inter on `html` directly.
+ */
+:root[data-skin="openfuse"] {
+  font-family: var(--font-sans);
+}
+
+/*
+ * OpenBot's own pages, worn the OpenFuse way. Every rule below reaches OpenBot's components only
+ * through the `data-slot` hooks they publish for this, so restyling a component inside OpenBot cannot
+ * silently break the skin.
+ */
+
+/* OpenFuse's buttons are pills. */
+:root[data-skin="openfuse"] [data-slot="button"] {
+  border-radius: 9999px;
+}
+
+/* Page titles at OpenFuse's 25px, semibold and tight. */
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="page-title"] {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+/* OpenBot's "a Bot needs you" badge, drawn as OpenFuse's small blue dot on the menu button. */
+:root[data-skin="openfuse"] .openfuse-menu-badge [role="img"] {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 9999px;
+  font-size: 0;
+  line-height: 0;
+  background: var(--openfuse-accent);
+  color: transparent;
+}
+
+/* Chat sits in OpenFuse's padded column: 17px on a phone, 42px on a desktop. */
+:root[data-skin="openfuse"]
+  .openfuse-frame[data-openfuse-tab="chat"]
+  .openfuse-stage {
+  padding-inline: 17px;
+}
+
+@media (min-width: 900px) {
+  :root[data-skin="openfuse"]
+    .openfuse-frame[data-openfuse-tab="chat"]
+    .openfuse-stage {
+    padding-inline: 42px;
+  }
+}
+
+:root[data-skin="openfuse"]
+  .openfuse-stage
+  [data-slot="message-scroller-content"] {
+  padding-inline: 0;
+  gap: 13px;
+}
+
+/* A conversation's own header row carries no rule beneath it; the frame above already separates. */
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="conversation-header"] {
+  border-bottom-color: transparent;
+  padding-inline: 0;
+}
+
+/* With the computer or settings beside it on a wide screen, the conversation takes OpenBot's own layout. */
+@media (min-width: 1100px) {
+  :root[data-skin="openfuse"]
+    .openfuse-frame[data-openfuse-tab="chat"]
+    .openfuse-stage[data-openfuse-width="page"] {
+    padding-inline: 0;
+  }
+
+  :root[data-skin="openfuse"]
+    .openfuse-stage[data-openfuse-width="page"]
+    [data-slot="conversation-header"] {
+    padding-inline: 12px;
+  }
+}
+
+/* The person's words, with OpenFuse's tucked corner. */
+:root[data-skin="openfuse"]
+  .openfuse-stage
+  [data-slot="bubble"][data-align="end"]
+  > [data-slot="bubble-content"] {
+  background: var(--openfuse-user-bubble);
+  color: var(--foreground);
+  border-radius: 22px 22px 7px 22px;
+  padding: 13px 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* The Bot's words, on a card with a hairline, tucked on the other side. */
+:root[data-skin="openfuse"]
+  .openfuse-stage
+  [data-slot="bubble"][data-variant="ghost"][data-align="start"]
+  > [data-slot="bubble-content"] {
+  background: var(--openfuse-bot-bubble);
+  border-color: var(--openfuse-bot-bubble-line);
+  border-radius: 22px 22px 22px 7px;
+  padding: 13px 16px;
+  font-size: 15px;
+  line-height: 23px;
+}
+
+/* The composer: OpenFuse's white pill with a soft shadow, a "+" on the left and a round send. */
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer"] {
+  min-height: 62px;
+  padding: 8px;
+  border: 1px solid var(--openfuse-composer-border);
+  border-radius: 32px;
+  background: var(--openfuse-composer);
+  box-shadow: 0 4px 20px var(--openfuse-composer-shadow);
+}
+
+:root[data-skin="openfuse"]
+  .openfuse-stage
+  [data-slot="composer"]:focus-within {
+  border-color: var(--openfuse-focus);
+  box-shadow: 0 4px 20px var(--openfuse-composer-shadow);
+}
+
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-input"] > * {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-attach"],
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-send"],
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-stop"] {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  align-self: flex-end;
+}
+
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-attach"] svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-send"],
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-stop"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:root[data-skin="openfuse"]
+  .openfuse-stage
+  [data-slot="composer-send"]:disabled {
+  background: var(--openfuse-send-idle);
+  color: var(--openfuse-quiet);
+  opacity: 1;
+}
+
+:root[data-skin="openfuse"] .openfuse-stage [data-slot="composer-send"] svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* A row that opens something reads from its start, as every other row does. */
+:root[data-skin="openfuse"] .openfuse-stage button[data-slot="item"] {
+  text-align: start;
+}
+
+/*
+ * In OpenBot Desktop on macOS the window's buttons sit over the page's top-left corner, 20px in
+ * and about 21–37px down, ending 81px in (`TRAFFIC_LIGHTS` in the desktop's main.rs), and the
+ * desktop marks the page `data-desktop-titlebar="overlay"`. OpenBot's sidebar makes room for them
+ * (app/src/styles.css); this frame has no sidebar, so it makes its own. In a window narrow enough
+ * that the header's column reaches the left edge, the menu button moves along its row to start 88px
+ * in, past the buttons. The header sits 20px inside a centred column 40px wider than it, so
+ * `(100vw - 100% - 40px) / 2` is the room left of that column, and a column that clears the corner
+ * leaves the button where it was. An update notice drawn across the top starts past the buttons
+ * too. Outside the desktop nothing changes.
+ */
+:root[data-skin="openfuse"][data-desktop-titlebar="overlay"]
+  .openfuse-frame
+  [data-openfuse-menu] {
+  left: max(0px, calc(68px - (100vw - 100% - 40px) / 2));
+  /*
+   * Beside the buttons, on their row: 6px higher than its usual 16px puts its middle on theirs. The
+   * header's column is 760px and 40px wider than the header, so `(100vw - 800px) / 2` is the room
+   * left of it, as above, and a button clear of the corner keeps its 16px.
+   */
+  top: calc(16px - clamp(0px, 68px - (100vw - 800px) / 2, 6px));
+}
+:root[data-skin="openfuse"][data-desktop-titlebar="overlay"]
+  .openfuse-frame
+  > aside {
+  padding-left: 88px;
+  /*
+   * Its row on the buttons' row (their middle 32.5px down) and its edge well below them, where its
+   * 6px top padding put the row's middle at 20px and its line 3px under the buttons.
+   */
+  padding-top: calc(var(--spacing) * 4.5);
+}
