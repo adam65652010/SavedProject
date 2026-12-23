@@ -1,0 +1,12 @@
+$ python scripts/ai_plan.py <job>
+WARN  pace      7 shots, longest 5.8 s; split these into two angles: s1 4.2s, s3 5.8s, s4 3.8s, s6 3.1s (reviewers marked down a slow middle; the measured style changes angle every 1.5 to 2.8 s)
+PASS  payoff    shot 1 shows "glass"
+  s1   frames    0- 127  clip 4 s  on "If"
+  s2   frames  127- 163  clip 4 s  on "buried"
+  s3   frames  163- 337  clip 6 s  on "Now"
+  s4   frames  337- 452  clip 4 s  on "and it melts"
+  s5   frames  452- 524  clip 4 s  on "The glass"
+  s6   frames  524- 618  clip 4 s  on "so the tube"
+  s7   frames  618- 706  clip 4 s  on "But"
+about 480 credits for 7 shots (an estimate; nothing was spent)
+shot plan: explainer-shorts\lightning-sand\ai\SHOTS.md  prompts: explainer-shorts\lightning-sand\ai\prompts

@@ -1,0 +1,52 @@
+{
+ "name": "soda can",
+ "subject": "one plain red aluminium soda can with no logo or text, a silver ring-pull top, frost on its sides.",
+ "set": "inside a freezer: white frosty walls, a wire shelf, a few ice crystals in the air, cold blue light. The same freezer in every shot.",
+ "look": "a premium near-photoreal 3D CGI science explainer frame: clean bright key light, one strong saturated colour, crisp detail, soft contact shadows, light depth of field.",
+ "payoff": "burst",
+ "hero": "The can stands on the wire shelf inside the freezer, its top bulging up and a seam splitting open as frozen slush bursts out.",
+ "shots": [
+  {
+   "cue": "If",
+   "picture": "Medium close-up at shelf height: the frosty red can with its top bulging and splitting, frozen slush bursting out of the seam.",
+   "motion": "The seam rips wider and a spray of slush and fizz bursts out across the shelf.",
+   "camera": "the camera travels in fast along the shelf toward the can, ending close"
+  },
+  {
+   "cue": "and spray",
+   "picture": "Close-up of slush spraying out of the split seam of the same can, frozen droplets flying across the freezer.",
+   "motion": "Slush sprays from the seam and freezes into crystals as it lands on the wire shelf.",
+   "camera": "the camera whips round the can to follow the spray"
+  },
+  {
+   "cue": "Now",
+   "picture": "Cutaway view of the same can, half see-through: the soda inside turning to ice crystals from the walls inward, the ice taking up more room.",
+   "motion": "Ice crystals grow in from the can walls, pushing the liquid toward the middle and the top as they spread.",
+   "camera": "half orbit around the cutaway can from the side to three-quarter front"
+  },
+  {
+   "cue": "That squeezes",
+   "picture": "Close-up inside the cutaway can: bubbles of gas being squeezed out of the freezing soda and piling up under the lid.",
+   "motion": "Bubbles pop out of the slush and crowd together under the lid, pressing harder and harder.",
+   "camera": "the camera rises inside the can from the ice toward the lid"
+  },
+  {
+   "cue": "and the gas",
+   "picture": "Cutaway close-up under the lid: a pocket of gas pressing up, the lid starting to dome outward.",
+   "motion": "The pocket of gas grows and the lid domes further out, the ring-pull lifting.",
+   "camera": "the camera pushes in toward the lid from inside the can"
+  },
+  {
+   "cue": "until",
+   "picture": "Extreme close-up of the bottom rim of the frosty can bulging outward, the metal stretched and starting to split.",
+   "motion": "The metal bulges further, creaks and splits open with a burst of slush.",
+   "camera": "the camera drops to the rim and pushes in until the split fills the frame"
+  },
+  {
+   "cue": "But",
+   "picture": "Wide shot of the freezer, the burst can on the shelf, slush frozen across the shelf and the freezer door half open.",
+   "motion": "Frost creeps over the spilled slush while the freezer light flickers on as the door opens.",
+   "camera": "the camera pulls back from the can out through the freezer door"
+  }
+ ]
+}

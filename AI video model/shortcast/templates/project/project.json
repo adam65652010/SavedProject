@@ -1,0 +1,119 @@
+{
+ "slug": "000-demo",
+ "title": "The Cabbage Trick",
+ "format": "short",
+ "voice": {
+  "provider": "elevenlabs",
+  "voice_id": "",
+  "voice_b": "",
+  "model": "eleven_v4"
+ },
+ "wpm": 205,
+ "gap": 0.12,
+ "tail": 0.8,
+ "breaths": {
+  "1": 0.35,
+  "5": 0.3,
+  "9": 0.3
+ },
+ "music": [
+  {
+   "file": "music/excuse-the-dog-56s.wav",
+   "from": 1
+  }
+ ],
+ "sfx": [
+  {
+   "file": "sfx/sea.wav",
+   "at": 0,
+   "peak": -30,
+   "len": 26
+  },
+  {
+   "file": "sfx/swish.wav",
+   "at": "2:you",
+   "off": -0.2,
+   "peak": -18
+  },
+  {
+   "file": "sfx/stinger-soft.wav",
+   "at": "2:scurvy",
+   "off": -0.1,
+   "peak": -22
+  },
+  {
+   "file": "sfx/pop.wav",
+   "at": "3:eight",
+   "peak": -18
+  },
+  {
+   "file": "sfx/pop-bubbly.wav",
+   "at": "3:thousand",
+   "peak": -20
+  },
+  {
+   "file": "sfx/clink.wav",
+   "at": "3:sauerkraut",
+   "off": -0.05,
+   "peak": -20
+  },
+  {
+   "file": "sfx/sniff.wav",
+   "at": "4:sniff",
+   "off": -0.15,
+   "peak": -14
+  },
+  {
+   "file": "sfx/swish.wav",
+   "at": "5:we",
+   "off": -0.1,
+   "peak": -20
+  },
+  {
+   "file": "sfx/slam.mp3",
+   "at": "6:flogged",
+   "peak": -18
+  },
+  {
+   "file": "sfx/swish.wav",
+   "at": "7:instead",
+   "off": -0.2,
+   "peak": -18
+  },
+  {
+   "file": "sfx/clink.wav",
+   "at": "7:officers",
+   "peak": -22
+  },
+  {
+   "file": "sfx/pop.wav",
+   "at": "8:watched",
+   "peak": -20
+  },
+  {
+   "file": "sfx/cheer.wav",
+   "at": "9:badly",
+   "off": -0.3,
+   "peak": -20,
+   "len": 2.6
+  },
+  {
+   "file": "sfx/stamp.wav",
+   "at": "9:ration",
+   "peak": -16
+  },
+  {
+   "file": "sfx/writing.wav",
+   "at": "10:he",
+   "peak": -26,
+   "len": 3.5
+  },
+  {
+   "file": "sfx/sea.wav",
+   "at": "11:and",
+   "off": -0.3,
+   "peak": -28,
+   "len": 5
+  }
+ ]
+}

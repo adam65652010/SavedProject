@@ -1,0 +1,21 @@
+{
+ "title": "What happens if you leave an egg in vinegar?",
+ "ground": "#3CADC1",
+ "alert": "#FF7A1A",
+ "setting": "studio",
+ "subject": {"kind": "capsule", "color": "#EFE2C8", "roughness": 0.35, "coat": 0.4, "size": 2.0},
+ "hotspot": [0, -0.6, 0.6],
+ "devices": {},
+ "sounds": [],
+ "shots": [
+  {"cue": "If", "view": "front-high", "move": "push", "lens": 50, "size": 0.6, "show": ["beads"]},
+  {"cue": "shell", "view": "three-quarter", "move": "orbit", "lens": 50, "size": 0.65, "show": ["arrow"]},
+  {"cue": "Now", "view": "front", "move": "pull", "lens": 35, "size": 0.5, "show": ["beads"]},
+  {"cue": "eats", "view": "close-high", "move": "crash", "crash_on": "chalky", "lens": 45, "size": 0.55, "show": ["beads", "glow"]},
+  {"cue": "fizzing", "view": "side", "move": "drift", "lens": 40, "size": 0.6, "show": ["beads"]},
+  {"cue": "Only", "view": "front-high", "move": "push", "lens": 40, "size": 0.6, "show": ["xray"]},
+  {"cue": "water", "view": "three-quarter", "move": "orbit", "lens": 40, "size": 0.55, "show": ["xray", "arrow"]},
+  {"cue": "But", "view": "low", "move": "whip", "lens": 24, "size": 0.45, "show": []},
+  {"cue": "bursts", "view": "top", "move": "pull", "lens": 30, "size": 0.4, "show": ["glow"]}
+ ]
+}

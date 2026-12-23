@@ -1,0 +1,13 @@
+$ python scripts/check_script.py script.txt
+First sentence: If you leave a can of soda in the freezer, it can burst and spray frozen slush everywhere.
+PASS  length        70 words, about 22 s at 190 words a minute (target 60 to 70 words)
+PASS  result first  first sentence states the result (18 words)
+PASS  first length  18 words (measured 13 to 15; 10 to 20 passes)
+PASS  narrator      no I or my in the opening
+PASS  because       second sentence opens "Now, this is because"
+PASS  but turn      one "But" turn in the back half
+PASS  questions     0 questions (the style uses none)
+PASS  no CTA        no call to action
+PASS  numbers       numbers written as words
+PASS  dashes        no long dashes
+VERDICT: ready to voice

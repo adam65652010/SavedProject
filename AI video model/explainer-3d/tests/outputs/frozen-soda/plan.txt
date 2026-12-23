@@ -1,0 +1,12 @@
+$ python scripts/ai_plan.py <job>
+WARN  pace      7 shots, longest 6.2 s; split these into two angles: s1 3.9s, s3 6.2s, s7 3.8s (reviewers marked down a slow middle; the measured style changes angle every 1.5 to 2.8 s)
+PASS  payoff    shot 1 shows "burst"
+  s1   frames    0- 116  clip 4 s  on "If"
+  s2   frames  116- 184  clip 4 s  on "and spray"
+  s3   frames  184- 371  clip 6 s  on "Now"
+  s4   frames  371- 454  clip 4 s  on "That squeezes"
+  s5   frames  454- 543  clip 4 s  on "and the gas"
+  s6   frames  543- 612  clip 4 s  on "until"
+  s7   frames  612- 727  clip 4 s  on "But"
+about 480 credits for 7 shots (an estimate; nothing was spent)
+shot plan: explainer-shorts\frozen-soda\ai\SHOTS.md  prompts: explainer-shorts\frozen-soda\ai\prompts

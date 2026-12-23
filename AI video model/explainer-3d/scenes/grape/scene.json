@@ -1,0 +1,20 @@
+{
+ "title": "What happens if you microwave a grape?",
+ "ground": "#3CADC1",
+ "alert": "#FF7A1A",
+ "setting": "chamber",
+ "subject": {"kind": "split-sphere", "color": "#5B1F6E", "inner_color": "#86B23E", "open_degrees": 54, "seeds": false},
+ "devices": {"rings": {"from": [80, 25]}, "flame": {"colors": "plasma"}},
+ "shots": [
+  {"cue": "If", "view": "front-high", "move": "push", "lens": 50, "size": 0.6, "show": ["arcs", "flame"]},
+  {"cue": "cut", "view": "three-quarter", "move": "orbit", "lens": 60, "size": 0.7, "show": ["arcs", "flame"]},
+  {"cue": "it", "view": "front", "move": "pull", "lens": 35, "size": 0.45, "show": ["flame"]},
+  {"cue": "Now", "view": [-40, 28], "move": "drift", "lens": 24, "size": 0.3, "show": ["rings"]},
+  {"cue": "grape", "view": "front-high", "move": "push", "lens": 40, "size": 0.55, "show": ["rings", "glow"]},
+  {"cue": "trap", "view": "front", "move": "push", "lens": 40, "size": 0.6, "show": ["xray"]},
+  {"cue": "All", "view": "close-high", "move": "crash", "crash_on": "tiny", "lens": 45, "size": 0.55, "show": ["beads", "glow"]},
+  {"cue": "and", "move": "pull", "lens": 40, "size": 0.5, "show": ["atoms"]},
+  {"cue": "But", "view": "low", "move": "whip", "lens": 22, "size": 0.4, "show": ["flame", "glow"]},
+  {"cue": "microwave", "view": "front-high", "move": "rise", "lens": 30, "size": 0.35, "show": ["flame"]}
+ ]
+}

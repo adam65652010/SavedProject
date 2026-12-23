@@ -1,0 +1,52 @@
+{
+ "name": "glass tube",
+ "subject": "one rough hollow glass tube of fused sand, about as thick as a finger, crusty tan sand grains stuck to the outside, glossy dark glass inside, branching like roots as it goes down.",
+ "set": "a cutaway of a sandy beach: the sand surface at the top of frame under a dark stormy purple sky, the layered tan sand below seen from the side like an ant farm, a few shells near the surface. The same beach in every shot.",
+ "look": "a premium near-photoreal 3D CGI science explainer frame: clean bright key light, one strong saturated colour, crisp detail, soft contact shadows, light depth of field.",
+ "payoff": "glass",
+ "hero": "A cutaway of the beach at night: a bright white bolt of lightning striking the sand, and below the surface a glowing orange branching tube of melted sand turning to glass.",
+ "shots": [
+  {
+   "cue": "If",
+   "picture": "Wide cutaway: the lightning bolt striking the sand surface, and under it a glowing orange branching tube of glass forming in the sand.",
+   "motion": "The bolt flashes into the sand, and the glow races down through the sand, branching as it goes, then fades to dark glass.",
+   "camera": "the camera pushes down from the stormy sky through the sand surface to follow the glow"
+  },
+  {
+   "cue": "buried",
+   "picture": "Cutaway close-up under the sand: the new glass tube glowing orange as it cools, sand grains packed around it.",
+   "motion": "The glow runs down the tube and fades, the branches cooling from orange to dark glass.",
+   "camera": "the camera drops through the sand alongside the tube"
+  },
+  {
+   "cue": "Now",
+   "picture": "Close-up of the white-hot lightning channel entering the sand, sand grains around it glowing orange and melting.",
+   "motion": "The sand grains around the channel glow orange, soften and run together into molten glass.",
+   "camera": "the camera orbits around the channel while pushing closer"
+  },
+  {
+   "cue": "and it melts",
+   "picture": "Macro view of single sand grains next to the lightning channel, glowing and melting into each other.",
+   "motion": "The grains glow, round off and flow together into a bead of molten glass that stretches along the channel.",
+   "camera": "the camera flies forward between the melting grains"
+  },
+  {
+   "cue": "The glass",
+   "picture": "Cutaway close-up of the new glass tube: a hollow glossy tube with crusty sand on its outside, the last of the hot gas glowing inside it.",
+   "motion": "The glow inside the tube fades as it cools, the hot gas shimmering out, the tube walls going dark and glossy.",
+   "camera": "the camera flies down along the tube, following its branches like roots"
+  },
+  {
+   "cue": "so the tube",
+   "picture": "Wide cutaway of the finished glass tube under the beach, branching down into the sand like the roots of a plant.",
+   "motion": "Sand slowly drains away from the tube, revealing more of its branches one after another.",
+   "camera": "the camera rises from the deepest branch up to the beach surface"
+  },
+  {
+   "cue": "But",
+   "picture": "Daylight: a hand-sized piece of the glass tube lifted out of the sand, sand trickling off it.",
+   "motion": "The tube lifts out of the sand and a piece snaps off and crumbles into fragments and sand.",
+   "camera": "the camera rises with the tube and pushes in as it breaks"
+  }
+ ]
+}

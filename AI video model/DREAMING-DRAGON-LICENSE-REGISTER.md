@@ -13,8 +13,18 @@ Reviewed 2026-12-22. This records the license files, headers and model tags that
 | kandinsky-6 | MIT | Kandinsky Lab, 2026 | Permitted with notice |
 | kandinsky-6 BigVGAN copy | MIT | NVIDIA Corporation, 2024 | Permitted; `incl_licenses/` kept (MIT, Apache-2.0, BSD-3-Clause) |
 | kandinsky-video-sr | MIT, with Apache-2.0 parts | kandinskylab, 2026 | Permitted; `LICENSE` and `LICENSE-APACHE` kept |
+| animate | MIT | cth9191, 2026 | Permitted with notice |
+| cartoon-shorts-kit | MIT | the cartoon-shorts-kit authors, 2026; also `LICENSE-mr-omi` (MIT, Mr omi, 2026) | Permitted; both license files kept |
+| claude-animated-shorts | MIT | Mr omi, 2026 | Permitted with notice |
+| claude-stickman-shorts | MIT | Syed Bahjat, 2026 | Permitted with notice |
+| explainer-3d | MIT | Josh Pocock, 2026 | Permitted with notice |
+| explainer-video | MIT | Crazy Mei (@CrazyKaomei), 2026 | Permitted with notice |
+| shortcast | MIT | tooncast contributors, 2026 | Permitted with notice |
+| story-animator | MIT | Deenu Khan, 2026 | Permitted with notice |
 
 All license and notice files in the retained folders are unchanged.
+
+Added 2026-12-23: animate, cartoon-shorts-kit, claude-animated-shorts, claude-stickman-shorts, explainer-3d, explainer-video, shortcast and story-animator were copied as plain files (no git history) for personal reference. Only the root `LICENSE` file of each was read. Bundled media, music, fonts and example videos inside them were **not** audited and may carry their own terms.
 
 ## Held back
 

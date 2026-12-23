@@ -1,0 +1,52 @@
+{
+ "name": "egg",
+ "subject": "one raw chicken egg with its shell dissolved away: a slightly swollen, glossy, translucent rubbery membrane, the round yellow yolk visible floating inside, a few tiny clinging bubbles on its skin.",
+ "set": "a tall clear glass jar of vinegar on a plain warm-white counter, a soft orange background wall, a single window light from the left. The same jar in every shot.",
+ "look": "a premium near-photoreal 3D CGI science explainer frame: clean bright key light, one strong saturated colour, crisp detail, soft contact shadows, light depth of field.",
+ "payoff": "see-through",
+ "hero": "The egg floats in the jar of vinegar, seen at jar height, already see-through, the yolk glowing inside, streams of tiny bubbles rising from its skin.",
+ "shots": [
+  {
+   "cue": "If",
+   "picture": "Medium close-up at jar height: the see-through egg floating in the vinegar, the yolk visible inside, tiny bubbles rising off its skin.",
+   "motion": "The egg turns slowly in the vinegar as streams of tiny bubbles peel off its skin and rise to the surface.",
+   "camera": "the camera travels in through the glass toward the egg and rises slightly, ending close"
+  },
+  {
+   "cue": "its shell",
+   "picture": "Close-up of the same see-through egg in the vinegar, the last white flakes of shell drifting away from it, light glowing through the egg.",
+   "motion": "The last flakes of shell peel off and sink while the egg glows brighter in the window light.",
+   "camera": "the camera orbits halfway round the egg, staying close"
+  },
+  {
+   "cue": "Now",
+   "picture": "Extreme close-up of the egg's surface in the vinegar: half of it still white chalky shell, half already gone to clear skin, the shell edge crumbling.",
+   "motion": "The white shell fizzes and thins, flakes dissolving into clouds of tiny bubbles, the clear skin spreading across the egg.",
+   "camera": "the camera slides along the shell edge from the white side to the clear side"
+  },
+  {
+   "cue": "fizzing",
+   "picture": "Macro view: hundreds of tiny carbon dioxide bubbles streaming up from the dissolving shell, catching the window light.",
+   "motion": "Bubbles form on the shell, grow, break free and race upward in glittering streams.",
+   "camera": "the camera rises with the bubbles from the egg toward the surface of the vinegar"
+  },
+  {
+   "cue": "Then",
+   "picture": "Cutaway view: the same see-through egg, its thin skin shown as a glowing layer, small blue water drops passing through it into the egg.",
+   "motion": "Little blue water drops drift through the skin into the egg one after another, and the egg slowly swells.",
+   "camera": "half orbit around the egg from the side to three-quarter front"
+  },
+  {
+   "cue": "so the egg",
+   "picture": "Side by side in the same jar: the swollen see-through egg next to the outline of its old size drawn as a faint ring of bubbles.",
+   "motion": "The egg swells past the ring of bubbles, its skin stretching tight and glossy.",
+   "camera": "the camera pulls back and rises to show the egg against the ring"
+  },
+  {
+   "cue": "But",
+   "picture": "The swollen see-through egg held just above the counter, a short drop below it, the jar beside it.",
+   "motion": "The egg drops, hits the counter, wobbles and splits, yolk and white spilling out across the counter.",
+   "camera": "the camera drops with the egg and pushes in as it bursts"
+  }
+ ]
+}

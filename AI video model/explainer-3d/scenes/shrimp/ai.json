@@ -1,0 +1,53 @@
+{
+ "name": "shrimp",
+ "subject": "one pistol shrimp (snapping shrimp), about the size of a finger: glossy translucent orange-red body with thin white bands, long fine antennae, black beady eyes, and ONE oversized snapping claw on its right side, far bigger than its small left claw, the big claw orange with a darker red tip.",
+ "set": "a shallow tropical seabed: pale rippled sand, two rounded coral rocks with small purple and yellow coral, clear saturated turquoise water, soft sunbeams from the surface above. The same seabed in every shot.",
+ "look": "a premium near-photoreal 3D CGI science explainer frame: clean bright key light, one strong turquoise colour, crisp detail, soft contact shadows, light depth of field, no murky haze.",
+ "payoff": "bubble",
+ "hero": "The shrimp sits on the sand in the middle of frame, seen from sand level, its big claw aimed at the camera. A blinding white-orange flash of light bursts from a small bubble just in front of the big claw, lighting the shrimp and the sand.",
+ "credits_per_shot": 64,
+ "shots": [
+  {
+   "cue": "This",
+   "picture": "Extreme close-up of the small round bubble floating just in front of the shrimp's big claw tip, glowing white-hot at its core with an orange corona around it like a tiny sun, the claw tip out of focus at the edge of frame.",
+   "motion": "The bubble glows hotter and hotter, its surface churning like the surface of the sun, flares licking off it, light rippling across the claw tip.",
+   "camera": "the camera orbits halfway round the glowing bubble while pushing closer"
+  },
+  {
+   "cue": "Now",
+   "picture": "Side view close-up of the shrimp's big snapping claw held wide open and cocked back, the hinge visible, the shrimp crouched on the sand, everything crisp and readable.",
+   "motion": "The big claw stays cocked open for a moment, then slams shut in an instant, the whole shrimp jolting with the force, a burst of water and sand blasting forward from the claw.",
+   "camera": "the camera slides sideways along the claw from the hinge to the tip, then whips forward with the snap"
+  },
+  {
+   "cue": "it shoots",
+   "picture": "Low front three-quarter view: a fast straight jet of water shooting out of the closed big claw toward the camera, a clear streak of water with speed lines of tiny bubbles behind it, the shrimp braced on the sand.",
+   "motion": "The jet of water blasts forward out of the claw and keeps streaking past, tiny bubbles stretching into lines behind it, sand grains blown away from its path.",
+   "camera": "the camera flies backwards fast in front of the jet, keeping pace with it, then lets it overtake"
+  },
+  {
+   "cue": "When that",
+   "picture": "Close-up in the water just in front of the big claw: the jet of water has torn open a round empty bubble, glassy and silver, about the size of a pea, the claw tip just behind it.",
+   "motion": "The bubble swells open behind the jet, wobbles, then collapses in on itself and vanishes in a blinding white flash of light and a shockwave ring that spreads through the water.",
+   "camera": "the camera pushes in on the bubble and shakes hard at the flash"
+  },
+  {
+   "cue": "and stuns",
+   "picture": "Medium shot on the seabed: a small silver fish with yellow fins hanging stunned and tilted on its side in the water a short way in front of the shrimp, a fading shockwave ring around it, the shrimp and its big claw in the foreground.",
+   "motion": "The fish jerks from the shockwave, goes stiff and slowly tips over on its side, sinking toward the sand, while the shrimp creeps forward toward it.",
+   "camera": "the camera drifts over the shrimp's back toward the stunned fish and drops to its level"
+  },
+  {
+   "cue": "But",
+   "picture": "Wide shot of the same seabed now covered with dozens of the same pistol shrimp on the sand and rocks, tiny white flashes popping all over them, and far above in the turquoise water the dark grey silhouette of an old World War Two submarine passing overhead.",
+   "motion": "Dozens of shrimp snap at once, tiny flashes popping across the whole reef, rings of sound rising up through the water and hitting the submarine's hull, which glides slowly overhead.",
+   "camera": "the camera rises from the snapping shrimp on the sand up toward the submarine above, tilting up as it climbs"
+  },
+  {
+   "cue": "All",
+   "picture": "Medium close-up at sand level: the shrimp on the sand, big claw forward, and a brilliant white-orange flash of light bursting from a small glowing bubble right in front of the big claw, rays of light cutting through the turquoise water, sand grains lit up.",
+   "motion": "The flash flares from the bubble in front of the claw and pulses, a shockwave ring ripples out through the water and kicks up sand, the shrimp's antennae whip back.",
+   "camera": "the camera rushes in low over the sand toward the claw and the flash, ending close"
+  }
+ ]
+}

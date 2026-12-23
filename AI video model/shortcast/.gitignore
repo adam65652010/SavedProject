@@ -1,0 +1,8 @@
+node_modules
+out/
+.DS_Store
+*.try.mp4
+templates/remotion/out/
+templates/remotion/node_modules
+.remotion
+.cache

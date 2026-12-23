@@ -1,0 +1,12 @@
+$ python scripts/ai_plan.py <job>
+WARN  pace      7 shots, longest 3.9 s; split these into two angles: s2 3.8s, s3 3.9s, s4 3.3s, s5 3.6s, s6 3.0s (reviewers marked down a slow middle; the measured style changes angle every 1.5 to 2.8 s)
+PASS  payoff    shot 1 shows "see-through"
+  s1   frames    0-  88  clip 4 s  on "If"
+  s2   frames   88- 202  clip 4 s  on "its shell"
+  s3   frames  202- 320  clip 4 s  on "Now"
+  s4   frames  320- 418  clip 4 s  on "fizzing"
+  s5   frames  418- 525  clip 4 s  on "Then"
+  s6   frames  525- 616  clip 4 s  on "so the egg"
+  s7   frames  616- 706  clip 4 s  on "But"
+about 448 credits for 7 shots (an estimate; nothing was spent)
+shot plan: explainer-shorts\egg-in-vinegar\ai\SHOTS.md  prompts: explainer-shorts\egg-in-vinegar\ai\prompts
