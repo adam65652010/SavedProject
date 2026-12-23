@@ -57,3 +57,13 @@ Not checked: the remaining Kandinsky variants, CLIP and HunyuanVideo.
 2. Resolve the FLUX.1-dev dependency in Kandinsky 5.
 3. Cloud models reached through MuAPI have their own provider terms.
 4. Open-Generative-AI advertises no content filtering. Any product built from it needs its own safety and likeness-consent rules.
+
+## Added 2026-12-23: audio cleanup tools
+
+| Component | License | Copyright notice | Redistribution here |
+|---|---|---|---|
+| CrispVoice | MIT | CrispVoice contributors, 2026 | Permitted with notice |
+| cleanroom | MIT | Cleanroom contributors, 2026 | Permitted with notice |
+| DeepFilterNet | MIT or Apache-2.0, at your option | see `LICENSE-MIT` | Permitted; license files kept |
+
+Only the license files were reviewed (plus cleanroom's `docs/licenses.md`, which lists third-party components and models with some checks still open). Embedded demo audio in `CrispVoice/site/index.html` was not audited.

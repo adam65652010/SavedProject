@@ -80,3 +80,13 @@ Official collection: https://huggingface.co/kandinskylab
 **Kandinsky 5** (`kandinskylab/`): `Kandinsky-5.0-T2V-Lite-{sft,nocfg,distilled16steps,pretrain}-{5s,10s}`, `Kandinsky-5.0-I2V-Lite-5s`, `Kandinsky-5.0-T2V-Pro-{sft,pretrain}-{5s,10s}`, `Kandinsky-5.0-I2V-Pro-sft-5s`, `Kandinsky-5.0-T2I-Lite`, `Kandinsky-5.0-I2I-Lite`
 
 **Third-party models the code calls for:** `Qwen/Qwen2.5-VL-7B-Instruct`, `Qwen/Qwen3.5-9B`, `openai/clip-vit-large-patch14`, `hunyuanvideo-community/HunyuanVideo`, `black-forest-labs/FLUX.1-dev`, `hkchengrex/MMAudio` (`v1-44.pth`), `nvidia/bigvgan_v2_44khz_128band_512x`
+
+## Added 2026-12-23: audio cleanup tools
+
+| Folder | Upstream | Commit | Upstream date |
+|---|---|---|---|
+| CrispVoice | https://github.com/Francium-Tech/CrispVoice | `0367de4e94bb590b46f27dee2824383c51a59b73` | 2026-12-17 |
+| cleanroom | https://github.com/bluejacketblackhawk/cleanroom | `95186f549f0a0c40b3e9c13ddb5bccc3e4734024` | 2026-08-01 |
+| DeepFilterNet | https://github.com/Rikorose/DeepFilterNet | `7b14b895fe7fc42cab72b4a4c1e49c982bd6404b` | 2026-11-06 |
+
+Candidates for removing hum and hiss and evening out voice levels. None has been installed or run. DeepFilterNet's `models/` folder is not copied, so this copy cannot clean audio by itself; get the models or a release binary from upstream. Omitted paths are in [omissions.json](omissions.json).

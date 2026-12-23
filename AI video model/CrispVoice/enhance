@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launcher: project-local Python, normal priority, all cores (see --threads).
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec "$DIR/.venv/bin/python" "$DIR/enhance.py" "$@"

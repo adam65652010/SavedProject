@@ -238,5 +238,119 @@
   "src/kandinsky_sr/core/components/split_vae/assets/t4hw16ch512.pt",
   "c5844d8fd478a0aa6bed6b2dec15ef4f1faae858",
   "model tensor file"
+ ],
+ [
+  "cleanroom",
+  "assets/before-after.png",
+  "70f409a0fc77e4f1a08808cc21f5d2d172f4e050",
+  "demo media over 1 MB"
+ ],
+ [
+  "cleanroom",
+  "assets/demo.mp4",
+  "05f0658d31f0bf556fdab41d1656168d9d11e3e3",
+  "demo media over 1 MB"
+ ],
+ [
+  "cleanroom",
+  "assets/wreck-after.wav",
+  "1f5676f7f5d20bc0dab59c6710e966a47188d9e0",
+  "demo media over 1 MB"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/clean.hdf5",
+  "638bdf68a4f8b83341f6d91e7787cc9f9c655928",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/clean_freesound_33711.wav",
+  "addf444a34642f46e2a5a8d8236bfbbd905f7403",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noise.hdf5",
+  "58f1bb012b12a2b4a9641bfaac5fa8b8b359676b",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noise_flac.hdf5",
+  "3386167aa1e6ee2720e6e7402dc7c998440abfd4",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noise_freesound_2530.wav",
+  "058a299dd6df414dc6feadb32f2787c90fdc0078",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noise_freesound_573577.wav",
+  "8a8f5ffe1e40b5d22c7a48248ac05d391f86922e",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noise_vorbis.hdf5",
+  "390ac0bf35e90d0ea4e6fca73af8b0ca26eb4743",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/noisy_snr0.wav",
+  "48c788a76f852de0e5cd30b161b7b240d24926e5",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "assets/rir_sim_1001_w11.7_l2.6_h2.5_rt60_0.7919.wav",
+  "ef97cdd954eef5dbc57b97f9b58a76432892ded8",
+  "sample audio data; separate licensing not verified"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet.zip",
+  "9dd8f5a0457fc40dcfc30df4313a18103327fae5",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet2.zip",
+  "fb5fd38afa5f27a75e1e8b56c69168f445ab3736",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet2_onnx.tar.gz",
+  "ac7c173509f2e6d6187ccbacc5fc7cfdd3f6a119",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet2_onnx_ll.tar.gz",
+  "823719f54ad42f1d3af3e06d2392c17754dbd49b",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet3.zip",
+  "ea53bac00d064378451d0201d573f44f05f1d746",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet3_ll_onnx.tar.gz",
+  "f30e825f523c4ef52e54aa3706bbee100cd6f719",
+  "model weights"
+ ],
+ [
+  "DeepFilterNet",
+  "models/DeepFilterNet3_onnx.tar.gz",
+  "1c4f4ffe1015fbb4541433cf291234ca32338871",
+  "model weights"
  ]
 ]

@@ -1,0 +1,34 @@
+# Everything heavy or personal stays out of the repo.
+
+# Project-local Python environment (rebuilt by setup.sh)
+.venv/
+
+# Model weights (ClearerVoice checkpoint ~211 MB, downloaded by setup.sh)
+models/
+
+# Experiments: A/B test outputs, tuning sessions, throwaway comparisons
+labs/
+
+# Audio: never commit recordings - they may contain someone's voice.
+# Exception: the demo/ clips, published deliberately as a before/after sample.
+samples/
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.aiff
+!demo/timessquare.mp3
+!demo/timessquare_crispvoice.mp3
+!demo/woman.m4a
+!demo/woman_crispvoice.mp3
+!demo/umm.m4a
+!demo/umm_crispvoice.mp3
+
+# OS / editor noise
+.DS_Store
+__pycache__/
+*.pyc
+
+# Browser automation artifacts
+.playwright-mcp/
