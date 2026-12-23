@@ -1,0 +1,161 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kandinsky-6-sr"
+version = "2.0.1"
+description = "Kandinsky 6 video super-resolution: tiled latent-upscaler + DiT inference"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-APACHE"]
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    # Diffusers loads the fp32-kept modules of the SR transformer only through accelerate.
+    "accelerate>=0.31.0",
+    "av>=18.0.0",
+    "cyclopts>=4.22.0",
+    "diffusers>=0.42.0",
+    "einops>=0.8.2",
+    # GGUF Q8_0 transformer: export and loading (kandinsky_sr.gguf), in Diffusers and kandy-sr.
+    "gguf>=0.19.0,<1",
+    "huggingface-hub>=1.0.0",
+    "loguru>=0.7.3",
+    "numpy>=2.0.0",
+    "omegaconf>=2.3.0",
+    "pydantic>=2.11.0",
+    "pyyaml>=6.0.2",
+    "safetensors>=0.8.0",
+    "torch>=2.10.0",
+    "torchvision>=0.25.0",
+    "tqdm>=4.67.0",
+    # Diffusers exposes Kandinsky6SRPipeline only when transformers is installed.
+    "transformers>=4.41.2",
+]
+
+[project.optional-dependencies]
+# FlashAttention-2 for the dense-flash self-attention and text cross-attention
+# paths (built from source, needs nvcc). Used when flash-attn-4 cannot be
+# installed: NABLA then stays on the block-64 flex kernel.
+flash = [
+    "flash-attn>=2.0.0",
+]
+# CuteDSL FlashAttention. FlexAttention BACKEND="FLASH" imports flash_attn.cute.
+# `just setup` tries this extra and falls back to `flash` when it cannot be installed.
+# CUDA 13 needs the cu13 extra (nvidia-cutlass-dsl[cu13]).
+# torch 2.10's FLASH template builds score_mod without the seqlen_info argument
+# that every flash-attn-4 >= 4.0.0b17 passes, so CuteDSL needs torch >= 2.11.
+flash4 = [
+    "flash-attn-4>=4.0.0b25",
+    "torch>=2.11.0",
+]
+flash4-cu13 = [
+    "flash-attn-4[cu13]>=4.0.0b25",
+    "torch>=2.11.0",
+]
+# Optional Linux dependencies for the MagiCompiler KVAE backend.
+# MagiCompiler itself is not on PyPI: install v1.1.0 separately as documented
+# in README.md, or use `just setup-magi` in this checkout.
+magi = [
+    "cuda-python ; sys_platform == 'linux'",
+    "depyf ; sys_platform == 'linux'",
+    "graphviz ; sys_platform == 'linux'",
+    "pydantic-settings ; sys_platform == 'linux'",
+    "seaborn ; sys_platform == 'linux'",
+]
+
+[project.urls]
+Repository = "https://github.com/kandinskylab/kandinsky-video-sr"
+Issues = "https://github.com/kandinskylab/kandinsky-video-sr/issues"
+
+[project.scripts]
+kandy-sr = "kandinsky_sr.cli:main"
+
+[dependency-groups]
+# Checkout-only Git dependency; excluded from published wheel requirements.
+magi = ["magi_compiler ; sys_platform == 'linux'"]
+dev = [
+    "mypy>=2.3.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.15.22",
+]
+
+[tool.uv]
+preview = true
+conflicts = [
+    [
+        { extra = "flash" },
+        { extra = "flash4" },
+    ],
+    [
+        { extra = "flash" },
+        { extra = "flash4-cu13" },
+    ],
+    [
+        { extra = "flash4" },
+        { extra = "flash4-cu13" },
+    ],
+]
+# This repo's own environment pins torch 2.11.0, the first release whose
+# FlexAttention FLASH template works with flash-attn-4 (NABLA CuteDSL). The CUDA build is
+# NOT pinned here: `[tool.uv.sources]` travels with the package to git consumers
+# (k6_video pins its own torch index), so this repo's JUSTFILE selects the
+# CUDA 12.8 wheels via UV_INDEX instead (NVIDIA drivers >= 12.8).
+constraint-dependencies = ["torch==2.11.0", "torchvision==0.26.0"]
+# flash-attn and MagiCompiler must NOT build in an isolated env: their
+# build-system.requires pull torch (gigabytes) and can hang. With isolation off,
+# the real build needs are supplied via extra-build-dependencies below.
+no-build-isolation-package = [
+    "flash-attn",
+    "magi_compiler",
+]
+
+# MagiCompiler's setup needs torch/seaborn just to REPORT metadata; its
+# wheel declares no runtime deps at all, so declare that statically and let uv
+# lock the git ref without ever building the package.
+[[tool.uv.dependency-metadata]]
+name = "magi-compiler"
+version = "1.1.0"
+requires-dist = []
+
+[tool.uv.extra-build-dependencies]
+flash-attn = ["torch>=2.4.0", "setuptools", "packaging", "ninja"]
+# Build requirements from MagiCompiler v1.1.0 (no isolated build).
+magi-compiler = ["setuptools>=61.0", "wheel", "versioningit"]
+
+[tool.uv.sources]
+magi_compiler = { git = "https://github.com/SandAI-org/MagiCompiler.git", tag = "v1.1.0" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kandinsky_sr"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/kandinsky_sr",
+    "README.md",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "pyproject.toml",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "PL", "B", "ERA", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kandinsky_sr", "kandinsky6_vsr"]
+
+[tool.ruff.lint.per-file-ignores]
+# ComfyUI custom node packs are named after their repo folder (hyphens included).
+"comfyui/**" = ["N999"]
+# Tiled KVAE port. Kept behavior-identical to the measured kernels; style
+# rules that would rewrite the numerics stay off.
+"src/kandinsky_sr/core/components/split_vae/split_*.py" = ["E501", "E741", "N", "PL", "UP", "SIM", "ERA", "B", "I", "W"]
+"src/kandinsky_sr/core/components/split_vae/vae_*.py" = ["E501", "E741", "N", "PL", "UP", "SIM", "ERA", "B", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
