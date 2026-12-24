@@ -67,3 +67,13 @@ Not checked: the remaining Kandinsky variants, CLIP and HunyuanVideo.
 | DeepFilterNet | MIT or Apache-2.0, at your option | see `LICENSE-MIT` | Permitted; license files kept |
 
 Only the license files were reviewed (plus cleanroom's `docs/licenses.md`, which lists third-party components and models with some checks still open). Embedded demo audio in `CrispVoice/site/index.html` was not audited.
+
+## Added 2026-12-23: video generation tools and skills
+
+| Component | License | Copyright notice | Redistribution here |
+|---|---|---|---|
+| freefield | MIT | Sammir Femat (neuregex), 2026 | Permitted with notice |
+| open-higgsfield-skills | MIT, bundling MIT, Apache-2.0 and 0BSD files | Kyle Durepos (mojomast), 2026, and others | Permitted; `licenses/`, `NOTICE` and `THIRD_PARTY_LICENSES.md` kept |
+| BeatDesign | Apache-2.0, with MPL-2.0 (mediabunny) and MIT (openreel) parts | see `LICENSE` and `third_party/` | Permitted; license files kept |
+
+Model weights these tools download have their own terms, some non-commercial or restricted (for example LTX-2). Example media was not audited. Company logos remain their owners' marks.

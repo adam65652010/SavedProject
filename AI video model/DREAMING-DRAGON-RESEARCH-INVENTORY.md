@@ -90,3 +90,13 @@ Official collection: https://huggingface.co/kandinskylab
 | DeepFilterNet | https://github.com/Rikorose/DeepFilterNet | `7b14b895fe7fc42cab72b4a4c1e49c982bd6404b` | 2026-11-06 |
 
 Candidates for removing hum and hiss and evening out voice levels. None has been installed or run. DeepFilterNet's `models/` folder is not copied, so this copy cannot clean audio by itself; get the models or a release binary from upstream. Omitted paths are in [omissions.json](omissions.json).
+
+## Added 2026-12-23: video generation tools and skills
+
+| Folder | Upstream | Commit | Upstream date |
+|---|---|---|---|
+| freefield | https://github.com/neuregex/freefield | `5d5545fa9cf3d77eaf7403250b759245873f2b04` | 2026-12-21 |
+| open-higgsfield-skills | https://github.com/mojomast/open-higgsfield-skills | `5a1a2d492540d349a2d84d413e4b71f88aa94519` | 2026-10-30 |
+| BeatDesign | https://github.com/BeatAPI/BeatDesign | `174e652451a3533c20462acb7380008428670ff6` | 2026-11-04 |
+
+Kept for reference; none has been installed or run. Demo media over 1 MB and a few very long example paths are not copied, see [omissions.json](omissions.json).

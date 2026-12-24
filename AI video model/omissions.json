@@ -352,5 +352,119 @@
   "models/DeepFilterNet3_onnx.tar.gz",
   "1c4f4ffe1015fbb4541433cf291234ca32338871",
   "model weights"
+ ],
+ [
+  "freefield",
+  "docs/media/ui-demo.webp",
+  "8b5872300e715fb48564dd5c025bb332800b8820",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/ai-influencer/options/kind/a-character-whose-whole-head-is-a-grasshopper-s-head-with-large-compound-eyes-and-long-antennae-on-a-human-body-no-human-face/card.jpg",
+  "a2f92be428de677f3c5e01858c12f68eb2b54044",
+  "path too long for a normal Windows checkout"
+ ],
+ [
+  "freefield",
+  "web/examples/ai-influencer/options/kind/a-character-whose-whole-head-is-a-puffin-s-head-black-and-white-feathers-and-a-bright-orange-beak-on-a-human-body-no-human-face/card.jpg",
+  "6ae95b31f108a04dd16d338d811a2bc2d18adcbd",
+  "path too long for a normal Windows checkout"
+ ],
+ [
+  "freefield",
+  "web/examples/behind-the-scenes/full.mp4",
+  "339a6f684b40eba70868c90b94d74b72b018e123",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/camera-copy/input-clip-full.mp4",
+  "648b51eba6e4a9d6d53c483e2c46ad90d2047a7d",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/cinema-video/full.mp4",
+  "a771b9dda31723b826248ebd0109c021675072ad",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/mixed-media/full.mp4",
+  "7fc30d56eafc7cf7a855bbddf283396325c8f67e",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/reframe/input-clip-full.mp4",
+  "d1820ce8af3126a1bb039c90392e729a52b92c0b",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/remove-bg/full.png",
+  "c24f93d860ec0b3e309bfc7dc6ef8c93cea3f1c6",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/reshoot/full.mp4",
+  "5c5bf906fa0bd47ade69ab07694377178efe9232",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/reshoot/input-clip-full.mp4",
+  "4d29c5734a8fae9197292a17e6f95faf1948b872",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/smooth/full.mp4",
+  "e1a7dba26be5d7dcde90bc9460ac3073ae3068f1",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/smooth/input-clip-full.mp4",
+  "531c03e686a206dad1e4e991ac013c67402c181e",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/upscale-video/full.mp4",
+  "61e72c23497b8c8ba7c2cc36bab5453c4b68a95f",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/upscale-video/input-clip-full.mp4",
+  "531c03e686a206dad1e4e991ac013c67402c181e",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/upscale/full.png",
+  "8b51f9885aa74bdef4a6a8680b128dff1ca54795",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/vfx-clean-plate/input-clip-full.mp4",
+  "531c03e686a206dad1e4e991ac013c67402c181e",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/vfx-day-to-night/input-clip-full.mp4",
+  "531c03e686a206dad1e4e991ac013c67402c181e",
+  "demo media over 1 MB"
+ ],
+ [
+  "freefield",
+  "web/examples/vfx-water/input-clip-full.mp4",
+  "4d29c5734a8fae9197292a17e6f95faf1948b872",
+  "demo media over 1 MB"
  ]
 ]
